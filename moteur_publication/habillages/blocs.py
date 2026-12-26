@@ -8,6 +8,7 @@ from importlib.resources import files
 
 from ..blocs import Renderer
 from ..rendu import BuildError, relative, slugify, split_front_matter
+from ..statique import preferences
 
 DESCRIPTION_MAX = 160
 # Renvois qui supposent un ordre de lecture entre pages, alors qu'on arrive sur chacune par la
@@ -134,6 +135,7 @@ class Blocs:
                    "LOCALE": g["locale"], "FAVICON": g["favicon"], "GROUPE_NOM": g["nom"], "GROUPE_URL": g["url"],
                    "GROUPE_IMAGE": g["image"]}
         out = (files("moteur_publication") / "static" / "blocs" / "gabarit.html").read_text(encoding="utf-8")
+        out = out.replace("@@PREFERENCES@@", preferences(cfg, 0.8, 0))
         for nom, valeur in valeurs.items():
             out = out.replace(f"@@{nom}@@", valeur)
         return out

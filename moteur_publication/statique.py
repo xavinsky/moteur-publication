@@ -13,6 +13,14 @@ def _lire(nom):
     return (STATIC / nom).read_text(encoding="utf-8")
 
 
+def preferences(cfg, zoom_min, marge):
+    """JavaScript commun aux habillages : zoom, thème, menu latéral, barre de défilement."""
+    code = _lire("js/preferences.js").rstrip()
+    for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge)):
+        code = code.replace(f"@@{nom}@@", str(valeur))
+    return code
+
+
 def gabarit(cfg):
     """Gabarit de toutes les pages, avec les métadonnées de l'accueil."""
     seo = seo_head(cfg.groupe, "", cfg.titre, cfg.description, cfg.url).lstrip("\n")
@@ -36,7 +44,7 @@ def gabarit(cfg):
 def copier(cfg):
     """engine.js, style.css (suivi de theme.css si le site en a un) et l'image du groupe dans www/."""
     cfg.www.mkdir(parents=True, exist_ok=True)
-    moteur = _lire("engine.js")
+    moteur = _lire("engine.js").replace("@@PREFERENCES@@", preferences(cfg, 0.7, 12))
     for nom, valeur in (("CLE", cfg.cle), ("AKA", cfg.libelle_aka), ("LEXIQUE_INTRO", cfg.lexique_intro)):
         moteur = moteur.replace(f"@@{nom}@@", valeur.replace("\\", "\\\\").replace('"', '\\"'))
     (cfg.www / "engine.js").write_text(moteur, encoding="utf-8")
