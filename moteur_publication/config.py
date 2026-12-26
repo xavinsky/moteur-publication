@@ -16,12 +16,12 @@ DU_GROUPE = ("nom", "url", "image", "favicon", "langue", "locale")
 class Config:
     def __init__(self, racine):
         self.racine = Path(racine).resolve()
-        self.depot = self.racine.parent
         self.content = self.racine / "content"
         self.www = self.racine / "www"
-        self.content_rel = self.content.relative_to(self.depot).as_posix()
         self.site = yaml.safe_load((self.content / "site.yml").read_text(encoding="utf-8"))
         reglages = self.site.get("moteur") or {}
+        self.depot = (self.racine / reglages.get("depot", "..")).resolve()
+        self.content_rel = self.content.relative_to(self.depot).as_posix()
         manquants = [c for c in OBLIGATOIRES if not reglages.get(c)]
         if manquants:
             raise BuildError(f"site.yml, moteur : réglages manquants {manquants}")
@@ -34,6 +34,13 @@ class Config:
         if absents:
             raise BuildError(f"groupe.yml : réglages manquants {absents}")
         self.github = reglages.get("github")
+        self.description_donnees = reglages.get("description_donnees", reglages["description"])
+        self.marqueurs = reglages.get("marqueurs", {})
+        self.credits_captures = reglages.get("credits_captures", {})
+        self.titres_pages = reglages.get("titres_pages", {})
+        self.descriptions_pages = reglages.get("descriptions_pages", {})
+        self.libelle_aka = reglages.get("libelle_aka", "Aussi appelé")
+        self.lexique_intro = reglages.get("lexique_intro", "Termes et sigles")
         self.scripts = reglages.get("scripts", [])
         self.lexique_titre = reglages.get("lexique_titre", "Lexique")
         self.lexique_description = reglages.get("lexique_description", "Lexique : {n} termes.")
@@ -42,7 +49,7 @@ class Config:
         self.schema = self._charger(reglages["schema"]) if reglages.get("schema") else None
         self.extensions = {nom: importlib.import_module(f"moteur_publication.extensions.{nom}")
                            for nom in reglages.get("extensions", [])}
-        self.mark = f'<meta name="generator" content="{self.cle} site/build/build.py">'
+        self.mark = f'<meta name="generator" content="{reglages.get("generateur", self.cle + " site/build/build.py")}">'
 
     def extension(self, nom):
         if nom not in self.extensions:

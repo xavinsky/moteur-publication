@@ -39,11 +39,12 @@ def liens_statiques(body, page_id, cibles, urls):
     return re.sub(r'(<a\b[^>]*?\shref=")#([^"]+)"', reecrire, body)
 
 
-def write_pages(cfg, site, template, sections, lexique, dates):
+def write_pages(cfg, site, template, sections, lexique, accueil, dates):
     """Les pages HTML (une par section, une pour le lexique, et l'accueil) puis sitemap.xml. Chaque
     page (gabarit du moteur) porte ses métadonnées, le contenu de sa seule section et un
-    plan du site en HTML statique, lisibles sans JavaScript. L'accueil porte la première section, dont la page propre le désigne comme URL
-    canonique. Retourne le nombre de pages hors accueil et l'id de la section d'accueil."""
+    plan du site en HTML statique, lisibles sans JavaScript. Sans page de type `accueil`, l'accueil porte la première section, dont la page
+    propre le désigne comme URL canonique. Retourne le nombre de pages hors accueil, l'id de la page
+    d'accueil et la page de chaque ancre."""
     for old in cfg.www.glob("*.html"):
         if old.name != "index.html" and cfg.mark in old.read_text(encoding="utf-8"):
             old.unlink()
@@ -52,10 +53,14 @@ def write_pages(cfg, site, template, sections, lexique, dates):
     labels = {p["key"]: p["label"] for p in site["pages"]}
     pages = []
     for sec in sections:
-        title = f"{sec['title']} | {cfg.nom}"
-        description = sec["description"] or f"{sec['title']} : {labels[sec['page']]}, dans {cfg.nom}."
+        champs = {"titre": sec["title"], "rubrique": labels[sec["page"]], "nom": cfg.nom}
+        motif = cfg.titres_pages.get(sec["page"], cfg.titres_pages.get("*", "{titre}"))
+        title = f"{motif.format(**champs)} | {cfg.nom}"
+        motif = cfg.descriptions_pages.get(sec["page"], cfg.descriptions_pages.get("*", "{titre} : {rubrique}, dans {nom}."))
+        description = sec["description"] or motif.format(**champs)
+        icon = f'<img class="panel-icon" src="{sec["icon"]}" alt="">' if sec["icon"] else ""
         body = (
-            f'<section class="panel active"><div class="panel-header"><div class="panel-titles">'
+            f'<section class="panel active"><div class="panel-header">{icon}<div class="panel-titles">'
             f'<h1>{html.escape(sec["title"])}</h1></div></div><div class="md">{sec["html"]}</div></section>'
         )
         pages.append((sec["id"], title, description, body, dates.get(sec["source"], today)))
@@ -68,16 +73,30 @@ def write_pages(cfg, site, template, sections, lexique, dates):
                       cfg.lexique_description.replace("{n}", str(len(lexique))),
                       body, dates.get(f"{cfg.content_rel}/lexique.md", today)))
 
-    premier = site["pages"][0]
-    accueil = next(s["id"] for groupe in premier["groups"] for s in sections
-                   if s["page"] == premier["key"] and s["group"] == groupe)
-    adresses = {p[0]: "./" if p[0] == accueil else f"{p[0]}.html" for p in pages}
+    if accueil:
+        ident, adresses, cibles = "index", {}, {}
+    else:
+        premier = site["pages"][0]
+        ident = next(s["id"] for groupe in premier["groups"] for s in sections
+                     if s["page"] == premier["key"] and s["group"] == groupe)
+    adresses = {p[0]: "./" if p[0] == ident else f"{p[0]}.html" for p in pages}
     cibles = {ancre: p[0] for p in pages for ancre in re.findall(r'\bid="([^"]+)"', p[3])}
     cibles.update({p[0]: p[0] for p in pages})
+    if accueil:
+        adresses["index"] = "./"
+        cle = next(p["key"] for p in site["pages"] if p["type"] == "accueil")
+        cibles[cle] = "index"
+        cibles.update({ancre: "index" for ancre in re.findall(r'\bid="([^"]+)"', accueil["html"])})
     plan = "".join(f'<li><a href="{adresses[p[0]]}">{html.escape(p[1].rsplit(" | ", 1)[0])}</a></li>'
                    for p in pages)
     plan = f'<nav class="plan-statique"><h2>Toutes les pages</h2><ul>{plan}</ul></nav>'
     contenus = {p[0]: liens_statiques(p[3], p[0], cibles, adresses) + plan for p in pages}
+    if accueil:
+        corps = (f'<section class="panel active"><div class="panel-header"><div class="panel-titles">'
+                 f'<h1>{html.escape(accueil["title"])}</h1></div></div><div class="md">{accueil["html"]}</div></section>')
+        contenu_accueil = liens_statiques(corps, "index", cibles, adresses) + plan
+    else:
+        contenu_accueil = contenus[ident]
 
     titles = [p[1] for p in pages]
     for page_id, title, description, _, _ in pages:
@@ -85,17 +104,17 @@ def write_pages(cfg, site, template, sections, lexique, dates):
             raise BuildError(f"id `{page_id}` réservé : il donnerait la page www/{page_id}.html")
         if titles.count(title) > 1:
             raise BuildError(f"titre de page en double : {title}")
-        out = SEO_BLOCK_RE.sub(lambda _: seo_head(cfg.groupe, cfg.mark, title, description, cfg.url if page_id == accueil else f"{cfg.url}{page_id}.html"), template)
+        out = SEO_BLOCK_RE.sub(lambda _: seo_head(cfg.groupe, cfg.mark, title, description, cfg.url if page_id == ident else f"{cfg.url}{page_id}.html"), template)
         langue = f'<html lang="{cfg.groupe["langue"]}"'
         out = out.replace(f"{langue}>", f'{langue} data-route="{page_id}">', 1)
         out = out.replace('<main id="main-root"></main>', f'<main id="main-root">{contenus[page_id]}</main>', 1)
         (cfg.www / f"{page_id}.html").write_text(out, encoding="utf-8")
     (cfg.www / "index.html").write_text(
-        template.replace('<main id="main-root"></main>', f'<main id="main-root">{contenus[accueil]}</main>', 1),
+        template.replace('<main id="main-root"></main>', f'<main id="main-root">{contenu_accueil}</main>', 1),
         encoding="utf-8")
 
     urls = [(cfg.url, max(dates.values(), default=today))]
-    urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages if p[0] != accueil]
+    urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages if p[0] != ident]
     (cfg.www / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -103,4 +122,4 @@ def write_pages(cfg, site, template, sections, lexique, dates):
         + "</urlset>\n",
         encoding="utf-8",
     )
-    return len(pages), accueil, cibles
+    return len(pages), ident, cibles

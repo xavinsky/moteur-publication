@@ -182,7 +182,8 @@ PAGES.forEach(page => {
   main.id = "mainpage-" + page.key;
   mainRootEl.appendChild(main);
 
-  if (page.type === "lexique") buildLexiquePage(page, nav, main);
+  if (page.type === "accueil") buildAccueilPage(page, nav, main);
+  else if (page.type === "lexique") buildLexiquePage(page, nav, main);
   else if (page.type === "generateurs") buildGeneratorsPage(page, nav, main);
   else buildSectionsPage(page, nav, main);
 });
@@ -193,7 +194,7 @@ PAGES.forEach(page => {
 
 // Menu latéral de l'Accueil : les autres projets du groupe (`projets`)
 const navAccueil = document.getElementById("navbody-accueil");
-if (navAccueil && SITE.projets.length){
+if (navAccueil && SITE.projets.length && !SITE.pages.some(p => p.type === "accueil")){
   const projets = makeNavBox(navAccueil, "group", "Autres projets IA");
   projets.box.classList.remove("collapsed");
   SITE.projets.forEach(p => {
@@ -247,7 +248,7 @@ function makePanel(main, id, title, icon, aka, deprecie){
   }
   const titles = el("div", "panel-titles");
   titles.appendChild(el("h1", "", title));
-  if (aka) titles.appendChild(el("div", "panel-aka", "Aussi appelé : " + aka));
+  if (aka) titles.appendChild(el("div", "panel-aka", "@@AKA@@ : " + aka));
   header.appendChild(titles);
   panel.appendChild(header);
   main.appendChild(panel);
@@ -304,12 +305,35 @@ function buildSectionsPage(page, nav, main){
   });
 }
 
+// Page d'accueil : présentation du site (content/accueil.md) ; le menu latéral liste les autres
+// projets du groupe (`projets`)
+function buildAccueilPage(page, nav, main){
+  const group = makeNavBox(nav, "group", "Autres projets IA");
+  group.box.classList.remove("collapsed");
+  (SITE.projets || []).forEach(p => {
+    const a = el("a", "nav-item nav-projet");
+    a.href = p.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.append(el("span", "nav-projet-nom", p.nom + " ↗"), el("span", "nav-projet-desc", p.desc));
+    group.items.appendChild(a);
+  });
+  if (!SITE.accueil || CURRENT !== "index") return;
+  const header = el("div", "page-header");
+  header.appendChild(el("h1", "", SITE.accueil.title));
+  main.appendChild(header);
+  const body = el("div", "md");
+  body.innerHTML = SITE.accueil.html;
+  groupIntoCards(body);
+  main.appendChild(body);
+}
+
 function buildLexiquePage(page, nav, main){
   if (CURRENT !== "lexique") main = el("div");   // construit hors du document : le lexique a sa page
   const header = el("div", "page-header");
   header.appendChild(el("h1", "", page.label));
   main.appendChild(header);
-  main.appendChild(el("p", "page-intro", "Termes et sigles, avec un renvoi vers la section qui les détaille."));
+  main.appendChild(el("p", "page-intro", "@@LEXIQUE_INTRO@@, avec un renvoi vers la section qui les détaille."));
   const letters = el("div", "nav-letters");
   nav.appendChild(letters);
   let letterSection = null, currentLetter = null;

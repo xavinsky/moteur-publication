@@ -6,6 +6,7 @@ import sys
 
 from .config import Config
 from .contenu import (check_ids_and_links, content_entries, copy_media, git_dates, load_lexique,
+                      load_accueil,
                       load_pages, load_sections)
 from .pages import write_pages
 from .rendu import BuildError, Renderer, relative, texte
@@ -21,17 +22,21 @@ def construire(racine):
     entries = content_entries(cfg, site)
     published = {relative(cfg, path): meta["id"] for _, _, path, meta, _ in entries}
     for extension in cfg.extensions.values():
-        published.update(extension.aliases(cfg, entries))
+        if hasattr(extension, "aliases"):
+            published.update(extension.aliases(cfg, entries))
     renderer = Renderer(cfg, published)
     sections = load_sections(cfg, entries, renderer)
     lexique = load_lexique(cfg, renderer)
-    check_ids_and_links(cfg, site, sections, lexique, renderer)
+    accueil = load_accueil(cfg, site, renderer)
+    check_ids_and_links(cfg, site, sections, lexique, accueil, renderer)
+    if accueil:
+        del accueil["anchors"]
     for sec in sections:
         del sec["anchors"]
     sources = sorted({sec["source"] for sec in sections} | {cfg.content_rel})
     dates = git_dates(cfg, sources)
     copier(cfg)
-    page_count, accueil, ancres = write_pages(cfg, site, gabarit(cfg), sections, lexique, dates)
+    page_count, home, ancres = write_pages(cfg, site, gabarit(cfg), sections, lexique, accueil, dates)
     copy_media(cfg, renderer.media)
     for sec in sections:
         del sec["description"]
@@ -42,12 +47,15 @@ def construire(racine):
         "title": site["title"],
         "updated": datetime.date.fromisoformat(updated).strftime("%d/%m/%Y"),
         "pages": site["pages"],
-        "home": accueil,
+        "home": home,
         "ancres": ancres,
         "projets": site.get("projets", cfg.groupe.get("projets", [])),
         "sections": sections,
         "lexique": lexique,
     }
+    if accueil:
+        del accueil["html"]
+        data["accueil"] = accueil
     output = cfg.www / "data" / "content.js"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.with_name("search.js").write_text(

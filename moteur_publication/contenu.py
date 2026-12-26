@@ -28,7 +28,7 @@ def content_entries(cfg, site):
         for group in page["groups"]:
             for path in sorted((page_dir / group).glob("*.md")):
                 meta, body = split_front_matter(path.read_text(encoding="utf-8"), path)
-                meta.setdefault("id", re.sub(r"^\d+-", "", path.stem))
+                meta.setdefault("id", re.sub(r"^[a-z]?\d+-", "", path.stem))
                 if meta.get("source"):
                     source = cfg.depot / meta["source"]
                     if not source.is_file():
@@ -49,8 +49,11 @@ def content_entries(cfg, site):
 def load_sections(cfg, entries, renderer):
     sections = []
     for page, group, path, meta, body in entries:
-        body_html, anchors = renderer.render(body, path, meta["id"])
-        sections.append({
+        for extension in cfg.extensions.values():
+            if hasattr(extension, "avant"):
+                body = extension.avant(cfg, meta, body, meta["id"], path)
+        body_html, anchors = renderer.render(body, path, meta["id"], meta.get("type") == "syntax")
+        section = {
             "id": meta["id"],
             "page": page,
             "group": group,
@@ -64,8 +67,37 @@ def load_sections(cfg, entries, renderer):
             "anchors": anchors,
             "source": relative(cfg, path),
             "description": meta.get("description") or describe(body_html),
-        })
-    return sections
+        }
+        for extension in cfg.extensions.values():
+            if hasattr(extension, "apres"):
+                extension.apres(cfg, renderer, meta, section, path)
+        sections.append(section)
+    return order_by_subgroup(sections)
+
+
+def order_by_subgroup(sections):
+    """Les sections d'un même sous-groupe sont contiguës dans le menu : regroupement dans l'ordre de
+    première apparition, ordre des fichiers conservé, les sections déconseillées en fin de sous-groupe."""
+    groupes, sous_groupes = {}, {}
+    for sec in sections:
+        cle = (sec["page"], sec["group"])
+        groupes.setdefault(cle, len(groupes))
+        sous_groupes.setdefault((*cle, sec["subgroup"]), len(sous_groupes))
+    return sorted(sections, key=lambda s: (groupes[s["page"], s["group"]],
+                                           sous_groupes[s["page"], s["group"], s["subgroup"]], s["deprecie"]))
+
+
+def load_accueil(cfg, site, renderer):
+    """Page d'accueil (content/accueil.md), si site.yml déclare une page de type `accueil`."""
+    pages = [p for p in site["pages"] if p["type"] == "accueil"]
+    if not pages:
+        return None
+    path = cfg.content / "accueil.md"
+    if not path.is_file():
+        raise BuildError(f"{path}: fichier absent, requis par la page `{pages[0]['key']}` de site.yml")
+    meta, body = split_front_matter(path.read_text(encoding="utf-8"), path)
+    body_html, anchors = renderer.render(body, path, pages[0]["key"])
+    return {"title": meta.get("title", pages[0]["label"]), "html": body_html, "anchors": anchors}
 
 
 def load_lexique(cfg, renderer):
@@ -87,8 +119,9 @@ def load_lexique(cfg, renderer):
     return sorted(terms, key=lambda e: slugify(e["t"]))
 
 
-def check_ids_and_links(cfg, site, sections, lexique, renderer):
+def check_ids_and_links(cfg, site, sections, lexique, accueil, renderer):
     known = {page["key"]: "page" for page in site["pages"]}
+    known.update({anchor: "accueil" for anchor in (accueil["anchors"] if accueil else [])})
     for sec in sections:
         for anchor in [sec["id"], *sec["anchors"]]:
             if anchor in known:

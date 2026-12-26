@@ -13,6 +13,7 @@ from pygments.util import ClassNotFound
 
 DESCRIPTION_MAX = 160
 CALLOUTS = {"NOTE": "tip", "TIP": "tip", "IMPORTANT": "tip", "WARNING": "warning", "CAUTION": "warning"}
+SYNTAX_COLUMNS = ["col-objectif", "col-syntaxe", "col-resultat"]
 FORMATTER = HtmlFormatter(nowrap=True, classprefix="tok-")
 
 
@@ -73,6 +74,20 @@ def make_parser(cfg):
     return cfg.schema.installer(md) if cfg.schema else md
 
 
+def read_svg(path):
+    """Contenu d'un schéma à insérer inline. Ses id sont préfixés par le nom du fichier : tous les
+    SVG partagent le même document, et une référence (marqueur, dégradé) ne doit pas se résoudre
+    vers l'élément homonyme d'un autre schéma."""
+    svg = path.read_text(encoding="utf-8")
+    svg = re.sub(r"<\?xml[^>]*\?>", "", svg)
+    svg = re.sub(r"<!DOCTYPE[^>]*>", "", svg)
+    prefix = slugify(path.stem) + "-"
+    svg = re.sub(r'\bid="([^"]+)"', lambda m: f'id="{prefix}{m.group(1)}"', svg)
+    svg = re.sub(r'url\(#([^)]+)\)', lambda m: f"url(#{prefix}{m.group(1)})", svg)
+    svg = re.sub(r'href="#([^"]+)"', lambda m: f'href="#{prefix}{m.group(1)}"', svg)
+    return svg.strip()
+
+
 class Renderer:
     """Rend un fichier Markdown en HTML, réécrit ses liens et images, relève ses liens internes."""
 
@@ -83,13 +98,17 @@ class Renderer:
         self.links = []             # (fichier source, cible #id)
         self.media = set()
 
-    def render(self, text, source, section_id=None):
+    def render(self, text, source, section_id=None, syntax=False):
         tokens = self.md.parse(text)
         anchors = []
         self._callouts(tokens)
-        self._tables(tokens)
+        for extension in self.cfg.extensions.values():
+            if hasattr(extension, "tokens"):
+                extension.tokens(self.cfg, tokens)
+        self._tables(tokens, syntax)
         if section_id:
             anchors = self._headings(tokens, section_id)
+        tokens = self._figures(tokens, source)
         self._images(tokens, source)
         self._links(tokens, source)
         tokens = self._captures(tokens)
@@ -114,20 +133,55 @@ class Renderer:
                 del inline.children[:2]
 
     @staticmethod
-    def _tables(tokens):
+    def _tables(tokens, syntax):
+        col = 0
         for tok in tokens:
             if tok.type == "table_open":
-                tok.attrSet("class", "md-table")
+                tok.attrSet("class", "syntax-table" if syntax else "md-table")
+            elif tok.type == "tr_open":
+                col = 0
+            elif tok.type in ("td_open", "th_open"):
+                if syntax and col < len(SYNTAX_COLUMNS):
+                    tok.attrSet("class", SYNTAX_COLUMNS[col])
+                col += 1
 
-    @staticmethod
-    def _headings(tokens, section_id):
+    def _headings(self, tokens, section_id):
         anchors = []
         for i, tok in enumerate(tokens):
             if tok.type == "heading_open":
-                anchor = f"{section_id}--{slugify(tokens[i + 1].content)}"
+                # un marqueur de statut ne fait pas partie de l'adresse de la section
+                titre = tokens[i + 1].content
+                if self.cfg.marqueurs:
+                    titre = self.cfg.extension("marqueurs").motif(self.cfg).sub("", titre)
+                anchor = f"{section_id}--{slugify(titre)}"
                 tok.attrSet("id", anchor)
                 anchors.append(anchor)
         return anchors
+
+    @staticmethod
+    def _figures(tokens, source):
+        # Paragraphe réduit à une image .svg → schéma inséré inline, légende = texte alternatif
+        out, i = [], 0
+        while i < len(tokens):
+            tok = tokens[i]
+            children = tokens[i + 1].children if tok.type == "paragraph_open" else None
+            if children and len(children) == 1 and children[0].type == "image" \
+                    and children[0].attrGet("src").endswith(".svg"):
+                img = children[0]
+                svg_path = (source.parent / img.attrGet("src")).resolve()
+                if not svg_path.is_file():
+                    raise BuildError(f"{source}: schéma introuvable {img.attrGet('src')}")
+                figure = tokens[i + 1].__class__("html_block", "", 0)
+                figure.content = (
+                    f'<figure class="block-diagram">{read_svg(svg_path)}'
+                    + (f"<figcaption>{html.escape(img.content)}</figcaption>" if img.content else "")
+                    + "</figure>\n")
+                out.append(figure)
+                i += 3
+                continue
+            out.append(tok)
+            i += 1
+        return out
 
     def _images(self, tokens, source):
         # Image d'un fichier du dépôt → copie dans www/media/<chemin dans le dépôt>

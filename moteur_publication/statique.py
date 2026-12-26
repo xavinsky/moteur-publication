@@ -18,7 +18,7 @@ def gabarit(cfg):
     seo = seo_head(cfg.groupe, "", cfg.titre, cfg.description, cfg.url).lstrip("\n")
     seo = seo.replace('content="article"', 'content="website"')
     donnees = {"@context": "https://schema.org", "@type": "WebSite", "name": cfg.nom, "url": cfg.url,
-               "inLanguage": cfg.groupe["langue"], "description": cfg.description,
+               "inLanguage": cfg.groupe["langue"], "description": cfg.description_donnees,
                "isPartOf": {"@type": "WebSite", "name": cfg.groupe["nom"], "url": cfg.groupe["url"]}}
     seo += ('\n<script type="application/ld+json">\n'
             + json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/") + "\n</script>")
@@ -36,7 +36,10 @@ def gabarit(cfg):
 def copier(cfg):
     """engine.js, style.css (suivi de theme.css si le site en a un) et l'image du groupe dans www/."""
     cfg.www.mkdir(parents=True, exist_ok=True)
-    (cfg.www / "engine.js").write_text(_lire("engine.js").replace("@@CLE@@", cfg.cle), encoding="utf-8")
+    moteur = _lire("engine.js")
+    for nom, valeur in (("CLE", cfg.cle), ("AKA", cfg.libelle_aka), ("LEXIQUE_INTRO", cfg.lexique_intro)):
+        moteur = moteur.replace(f"@@{nom}@@", valeur.replace("\\", "\\\\").replace('"', '\\"'))
+    (cfg.www / "engine.js").write_text(moteur, encoding="utf-8")
     style = _lire("style.css")
     theme = cfg.racine / "theme.css"
     if theme.is_file():
