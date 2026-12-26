@@ -19,6 +19,9 @@ def construire(racine):
     """Construit dans <racine>/www le site décrit par <racine>/content."""
     cfg = Config(racine)
     site = load_pages(cfg.site)
+    for extension in cfg.extensions.values():
+        if hasattr(extension, "preparer"):
+            extension.preparer(cfg)
     entries = content_entries(cfg, site)
     published = {relative(cfg, path): meta["id"] for _, _, path, meta, _ in entries}
     for extension in cfg.extensions.values():
@@ -56,6 +59,8 @@ def construire(racine):
     if accueil:
         del accueil["html"]
         data["accueil"] = accueil
+    if cfg.onglet_github:
+        data["github"] = cfg.github
     output = cfg.www / "data" / "content.js"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.with_name("search.js").write_text(

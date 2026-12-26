@@ -55,6 +55,9 @@ def write_pages(cfg, site, template, sections, lexique, accueil, dates):
     for sec in sections:
         champs = {"titre": sec["title"], "rubrique": labels[sec["page"]], "nom": cfg.nom}
         motif = cfg.titres_pages.get(sec["page"], cfg.titres_pages.get("*", "{titre}"))
+        for extension in cfg.extensions.values():
+            if hasattr(extension, "motif_titre"):
+                motif = extension.motif_titre(cfg, sec) or motif
         title = f"{motif.format(**champs)} | {cfg.nom}"
         motif = cfg.descriptions_pages.get(sec["page"], cfg.descriptions_pages.get("*", "{titre} : {rubrique}, dans {nom}."))
         description = sec["description"] or motif.format(**champs)

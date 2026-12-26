@@ -206,12 +206,14 @@ class Renderer:
                 if child.type != "link_open":
                     continue
                 href = child.attrGet("href") or ""
-                if re.match(r"https?://|mailto:", href):
+                if re.match(r"https?://", href):
                     child.attrSet("target", "_blank")
                     child.attrSet("rel", "noopener")
                     continue
                 if href.startswith("#"):
                     self.links.append((source, href[1:]))
+                    continue
+                if href.startswith("mailto:"):
                     continue
                 target, _, fragment = href.partition("#")
                 path = (source.parent / target).resolve()

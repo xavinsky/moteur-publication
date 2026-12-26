@@ -38,6 +38,10 @@ def content_entries(cfg, site):
                     body = texte.rstrip() + ("\n\n" + body.strip() if body.strip() else "") + "\n"
                     path = source
                 out.append((page["key"], group, path, meta, body))
+            for extension in cfg.extensions.values():
+                if hasattr(extension, "entrees"):
+                    for path, meta, body in extension.entrees(cfg, page["key"], group):
+                        out.append((page["key"], group, path, meta, body))
             for module in page["modules"].get(group, []):
                 out += [(page["key"], group, p, m, b) for p, m, b in cfg.extension("modules").entries(cfg, module)]
     for _, _, path, meta, _ in out:

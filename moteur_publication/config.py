@@ -2,6 +2,7 @@
 
 import importlib
 import importlib.util
+import sys
 from importlib.resources import files
 from pathlib import Path
 
@@ -47,8 +48,15 @@ class Config:
         self.modules_rel = reglages.get("modules")
         self.modules_dir = self.depot / self.modules_rel if self.modules_rel else None
         self.schema = self._charger(reglages["schema"]) if reglages.get("schema") else None
-        self.extensions = {nom: importlib.import_module(f"moteur_publication.extensions.{nom}")
-                           for nom in reglages.get("extensions", [])}
+        self.onglet_github = reglages.get("onglet_github", False)
+        # une extension est un module du moteur, ou un fichier .py du dépôt du site
+        self.extensions = {}
+        for nom in reglages.get("extensions", []):
+            if nom.endswith(".py"):
+                sys.path.insert(0, str((self.depot / nom).parent))
+                self.extensions[nom] = self._charger(nom)
+            else:
+                self.extensions[nom] = importlib.import_module(f"moteur_publication.extensions.{nom}")
         self.mark = f'<meta name="generator" content="{reglages.get("generateur", self.cle + " site/build/build.py")}">'
 
     def extension(self, nom):

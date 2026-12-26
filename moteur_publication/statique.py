@@ -22,7 +22,7 @@ def gabarit(cfg):
                "isPartOf": {"@type": "WebSite", "name": cfg.groupe["nom"], "url": cfg.groupe["url"]}}
     seo += ('\n<script type="application/ld+json">\n'
             + json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/") + "\n</script>")
-    depot = _lire("depot.html").replace("@@GITHUB@@", html.escape(cfg.github)) if cfg.github else ""
+    depot = _lire("depot.html").replace("@@GITHUB@@", html.escape(cfg.github)) if cfg.github and not cfg.onglet_github else ""
     scripts = "".join(f'<script src="{html.escape(s)}" defer></script>\n' for s in cfg.scripts)
     g = {cle: html.escape(str(valeur)) for cle, valeur in cfg.groupe.items() if isinstance(valeur, str)}
     valeurs = {"LANGUE": g["langue"], "FAVICON": g["favicon"], "GROUPE_URL": g["url"], "GROUPE_NOM": g["nom"],
