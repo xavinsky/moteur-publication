@@ -46,6 +46,7 @@ def environnement(dossier, source, groupe):
 def construire(python, depot, sous, cible, revision=None):
     lancer("git", "clone", "-q", str(depot), str(cible))
     if revision:
+        revision = lancer("git", "-C", str(depot), "rev-parse", revision).strip()
         lancer("git", "-C", str(cible), "checkout", "-q", revision)
     lancer(str(python), str(cible / sous / "build" / "build.py"), cwd=cible / sous)
     return cible / sous / "www"
