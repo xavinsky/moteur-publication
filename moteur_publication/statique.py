@@ -1,0 +1,46 @@
+"""Fichiers communs d'un site : gabarit des pages, moteur JavaScript, style, image de l'en-tête."""
+
+import html
+import json
+from importlib.resources import files
+
+from .pages import seo_head
+
+STATIC = files("moteur_publication") / "static"
+
+
+def _lire(nom):
+    return (STATIC / nom).read_text(encoding="utf-8")
+
+
+def gabarit(cfg):
+    """Gabarit de toutes les pages, avec les métadonnées de l'accueil."""
+    seo = seo_head(cfg.groupe, "", cfg.titre, cfg.description, cfg.url).lstrip("\n")
+    seo = seo.replace('content="article"', 'content="website"')
+    donnees = {"@context": "https://schema.org", "@type": "WebSite", "name": cfg.nom, "url": cfg.url,
+               "inLanguage": cfg.groupe["langue"], "description": cfg.description,
+               "isPartOf": {"@type": "WebSite", "name": cfg.groupe["nom"], "url": cfg.groupe["url"]}}
+    seo += ('\n<script type="application/ld+json">\n'
+            + json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/") + "\n</script>")
+    depot = _lire("depot.html").replace("@@GITHUB@@", html.escape(cfg.github)) if cfg.github else ""
+    scripts = "".join(f'<script src="{html.escape(s)}" defer></script>\n' for s in cfg.scripts)
+    g = {cle: html.escape(str(valeur)) for cle, valeur in cfg.groupe.items() if isinstance(valeur, str)}
+    valeurs = {"LANGUE": g["langue"], "FAVICON": g["favicon"], "GROUPE_URL": g["url"], "GROUPE_NOM": g["nom"],
+               "GROUPE_IMAGE": g["image"], "SEO": seo, "CLE": cfg.cle, "MARQUE": cfg.marque, "DEPOT": depot, "SCRIPTS": scripts}
+    out = _lire("gabarit.html")
+    for nom, valeur in valeurs.items():
+        out = out.replace(f"@@{nom}@@", valeur)
+    return out
+
+
+def copier(cfg):
+    """engine.js, style.css (suivi de theme.css si le site en a un) et l'image du groupe dans www/."""
+    cfg.www.mkdir(parents=True, exist_ok=True)
+    (cfg.www / "engine.js").write_text(_lire("engine.js").replace("@@CLE@@", cfg.cle), encoding="utf-8")
+    style = _lire("style.css")
+    theme = cfg.racine / "theme.css"
+    if theme.is_file():
+        style += "\n" + theme.read_text(encoding="utf-8")
+    (cfg.www / "style.css").write_text(style, encoding="utf-8")
+    image = cfg.groupe["image"]
+    (cfg.www / image).write_bytes((cfg.dossier_groupe / image).read_bytes())

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moteur-publication"
+version = "0.1.0"
+description = "Moteur de publication de sites de documentation statiques"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["markdown-it-py>=3.0", "PyYAML>=6.0", "Pygments>=2.15"]
+
+[tool.setuptools.packages.find]
+include = ["moteur_publication*"]
+
+[tool.setuptools.package-data]
+moteur_publication = ["static/*"]
