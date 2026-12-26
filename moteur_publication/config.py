@@ -48,6 +48,8 @@ class Config:
         self.modules_rel = reglages.get("modules")
         self.modules_dir = self.depot / self.modules_rel if self.modules_rel else None
         self.schema = self._charger(reglages["schema"]) if reglages.get("schema") else None
+        self.format = reglages.get("format", "sections")
+        self.redirections = reglages.get("redirections", {})
         self.onglet_github = reglages.get("onglet_github", False)
         # une extension est un module du moteur, ou un fichier .py du dépôt du site
         self.extensions = {}

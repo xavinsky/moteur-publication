@@ -14,4 +14,4 @@ dependencies = ["markdown-it-py>=3.0", "PyYAML>=6.0", "Pygments>=2.15"]
 include = ["moteur_publication*"]
 
 [tool.setuptools.package-data]
-moteur_publication = ["static/*"]
+moteur_publication = ["static/*", "cartes/*.html"]

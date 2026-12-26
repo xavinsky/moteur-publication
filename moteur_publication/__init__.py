@@ -4,6 +4,7 @@ import datetime
 import json
 import sys
 
+from . import cartes
 from .config import Config
 from .contenu import (check_ids_and_links, content_entries, copy_media, git_dates, load_lexique,
                       load_accueil,
@@ -18,6 +19,9 @@ __all__ = ["publier", "construire", "BuildError"]
 def construire(racine):
     """Construit dans <racine>/www le site décrit par <racine>/content."""
     cfg = Config(racine)
+    if cfg.format == "cartes":
+        cartes.construire(cfg)
+        return
     site = load_pages(cfg.site)
     for extension in cfg.extensions.values():
         if hasattr(extension, "preparer"):
