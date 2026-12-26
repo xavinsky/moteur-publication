@@ -28,56 +28,49 @@ def seo_head(groupe, mark, title, description, url):
     )
 
 
-def liens_statiques(body, page_id, cibles, urls):
+def liens_statiques(body, page_id, cibles, urls, onglets=()):
     """Remplace les liens `#ancre` vers une autre page par l'URL de cette page."""
     def reecrire(m):
         cible = cibles.get(m[2])
         if cible in (None, page_id):
             return m[0]
-        ancre = "" if m[2] == cible else f"#{m[2]}"
+        ancre = "" if m[2] == cible or m[2] in onglets else f"#{m[2]}"
         return f'{m[1]}{urls[cible]}{ancre}"'
     return re.sub(r'(<a\b[^>]*?\shref=")#([^"]+)"', reecrire, body)
 
 
-def write_pages(cfg, site, template, sections, lexique, accueil, dates):
-    """Les pages HTML (une par section, une pour le lexique, et l'accueil) puis sitemap.xml. Chaque
-    page (gabarit du moteur) porte ses métadonnées, le contenu de sa seule section et un
-    plan du site en HTML statique, lisibles sans JavaScript. Sans page de type `accueil`, l'accueil porte la première section, dont la page
-    propre le désigne comme URL canonique. Retourne le nombre de pages hors accueil, l'id de la page
-    d'accueil et la page de chaque ancre."""
+def write_pages(cfg, site, habillage, sections, lexique, accueil, dates):
+    """Les pages HTML (une par section, une pour le lexique, et l'accueil), les redirections puis
+    sitemap.xml. Chaque page porte ses métadonnées, le contenu de sa seule section et un plan du site en
+    HTML statique, lisibles sans JavaScript. Sans page d'accueil écrite, l'accueil porte la première
+    section, dont la page propre le désigne comme URL canonique. Retourne le nombre d'URL du sitemap,
+    l'id de la page d'accueil et la page de chaque ancre."""
+    template = habillage.gabarit()
+    if not SEO_BLOCK_RE.search(template) or '<main id="main-root">' not in template:
+        raise BuildError("gabarit : bloc <!-- seo --> ou <main id=\"main-root\"> introuvable")
     for old in cfg.www.glob("*.html"):
         if old.name != "index.html" and cfg.mark in old.read_text(encoding="utf-8"):
             old.unlink()
 
     today = datetime.date.today().isoformat()
     labels = {p["key"]: p["label"] for p in site["pages"]}
+    titres = habillage.titres(site, sections)
     pages = []
     for sec in sections:
-        champs = {"titre": sec["title"], "rubrique": labels[sec["page"]], "nom": cfg.nom}
-        motif = cfg.titres_pages.get(sec["page"], cfg.titres_pages.get("*", "{titre}"))
-        for extension in cfg.extensions.values():
-            if hasattr(extension, "motif_titre"):
-                motif = extension.motif_titre(cfg, sec) or motif
-        title = f"{motif.format(**champs)} | {cfg.nom}"
+        champs = {"titre": titres[sec["id"]], "rubrique": labels[sec["page"]], "nom": cfg.nom}
         motif = cfg.descriptions_pages.get(sec["page"], cfg.descriptions_pages.get("*", "{titre} : {rubrique}, dans {nom}."))
-        description = sec["description"] or motif.format(**champs)
-        icon = f'<img class="panel-icon" src="{sec["icon"]}" alt="">' if sec["icon"] else ""
-        body = (
-            f'<section class="panel active"><div class="panel-header">{icon}<div class="panel-titles">'
-            f'<h1>{html.escape(sec["title"])}</h1></div></div><div class="md">{sec["html"]}</div></section>'
-        )
-        pages.append((sec["id"], title, description, body, dates.get(sec["source"], today)))
+        description = habillage.description(sec) or motif.format(**{**champs, "titre": sec["title"] if not habillage.liens_onglets else titres[sec["id"]]})
+        pages.append((sec["id"], titres[sec["id"]], description, habillage.panneau(sec), dates.get(sec["source"], today)))
     if lexique and "lexique" in labels:
         entries = "".join(
             f'<div class="lex-entry" id="{e["id"]}"><div class="lex-term">{html.escape(e["t"])}</div>'
             f'<div class="lex-def">{e["html"]}</div></div>' for e in lexique)
-        body = f'<div class="page-main active"><div class="page-header"><h1>Lexique</h1></div>{entries}</div>'
-        pages.append(("lexique", f"{cfg.lexique_titre} | {cfg.nom}",
+        pages.append(("lexique", cfg.lexique_titre,
                       cfg.lexique_description.replace("{n}", str(len(lexique))),
-                      body, dates.get(f"{cfg.content_rel}/lexique.md", today)))
+                      habillage.panneau_lexique(entries), dates.get(f"{cfg.content_rel}/lexique.md", today)))
 
     if accueil:
-        ident, adresses, cibles = "index", {}, {}
+        ident = "index"
     else:
         premier = site["pages"][0]
         ident = next(s["id"] for groupe in premier["groups"] for s in sections
@@ -87,36 +80,47 @@ def write_pages(cfg, site, template, sections, lexique, accueil, dates):
     cibles.update({p[0]: p[0] for p in pages})
     if accueil:
         adresses["index"] = "./"
-        cle = next(p["key"] for p in site["pages"] if p["type"] == "accueil")
+        cle = next((p["key"] for p in site["pages"] if p.get("type") == "accueil"), "accueil")
         cibles[cle] = "index"
         cibles.update({ancre: "index" for ancre in re.findall(r'\bid="([^"]+)"', accueil["html"])})
-    plan = "".join(f'<li><a href="{adresses[p[0]]}">{html.escape(p[1].rsplit(" | ", 1)[0])}</a></li>'
-                   for p in pages)
+    onglets = set()
+    if habillage.liens_onglets:
+        onglets = {p["key"] for p in site["pages"]} - {"lexique"}
+        for sec in sections:
+            cibles.setdefault(sec["page"], sec["id"])
+    plan = '<li><a href="./">Accueil</a></li>' if habillage.plan_accueil else ""
+    plan += "".join(f'<li><a href="{adresses[p[0]]}">{html.escape(p[1])}</a></li>' for p in pages)
     plan = f'<nav class="plan-statique"><h2>Toutes les pages</h2><ul>{plan}</ul></nav>'
-    contenus = {p[0]: liens_statiques(p[3], p[0], cibles, adresses) + plan for p in pages}
-    if accueil:
-        corps = (f'<section class="panel active"><div class="panel-header"><div class="panel-titles">'
-                 f'<h1>{html.escape(accueil["title"])}</h1></div></div><div class="md">{accueil["html"]}</div></section>')
-        contenu_accueil = liens_statiques(corps, "index", cibles, adresses) + plan
-    else:
-        contenu_accueil = contenus[ident]
+
+    def statique(body, page_id):
+        return liens_statiques(body, page_id, cibles, adresses, onglets) + plan
 
     titles = [p[1] for p in pages]
-    for page_id, title, description, _, _ in pages:
+    for page_id, title, description, body, _ in pages:
         if page_id in RESERVED_PAGES:
             raise BuildError(f"id `{page_id}` réservé : il donnerait la page www/{page_id}.html")
         if titles.count(title) > 1:
             raise BuildError(f"titre de page en double : {title}")
-        out = SEO_BLOCK_RE.sub(lambda _: seo_head(cfg.groupe, cfg.mark, title, description, cfg.url if page_id == ident else f"{cfg.url}{page_id}.html"), template)
+        head = seo_head(cfg.groupe, cfg.mark, f"{title} | {cfg.nom}", description,
+                        cfg.url if page_id == ident else f"{cfg.url}{page_id}.html")
+        out = SEO_BLOCK_RE.sub(lambda _: head, template)
         if page_id == "lexique" and not cfg.indexer_lexique:
             out = out.replace(cfg.mark, f'<meta name="robots" content="noindex">\n{cfg.mark}', 1)
         langue = f'<html lang="{cfg.groupe["langue"]}"'
         out = out.replace(f"{langue}>", f'{langue} data-route="{page_id}">', 1)
-        out = out.replace('<main id="main-root"></main>', f'<main id="main-root">{contenus[page_id]}</main>', 1)
-        (cfg.www / f"{page_id}.html").write_text(out, encoding="utf-8")
-    (cfg.www / "index.html").write_text(
-        template.replace('<main id="main-root"></main>', f'<main id="main-root">{contenu_accueil}</main>', 1),
-        encoding="utf-8")
+        (cfg.www / f"{page_id}.html").write_text(habillage.inserer(out, statique(body, page_id)), encoding="utf-8")
+    if accueil:
+        home = statique(habillage.panneau_accueil(accueil), "index")
+    else:
+        home = statique(next(p[3] for p in pages if p[0] == ident), ident)
+    (cfg.www / "index.html").write_text(habillage.inserer(template, home), encoding="utf-8")
+
+    for nom, cible in cfg.redirections.items():
+        (cfg.www / nom).write_text(
+            f'<!DOCTYPE html>\n<!-- {cfg.mark} -->\n<html lang="{cfg.groupe["langue"]}">\n<meta charset="UTF-8">\n'
+            f'<title>{html.escape(cible["titre"])}</title>\n<link rel="canonical" href="{cible["url"]}">\n'
+            f'<meta http-equiv="refresh" content="0; url={cible["url"]}">\n<a href="{cible["url"]}">{html.escape(cible["libelle"])}</a>\n',
+            encoding="utf-8")
 
     urls = [(cfg.url, max(dates.values(), default=today))]
     urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages
@@ -128,4 +132,4 @@ def write_pages(cfg, site, template, sections, lexique, accueil, dates):
         + "</urlset>\n",
         encoding="utf-8",
     )
-    return len(pages), ident, cibles
+    return len(urls), ident, cibles

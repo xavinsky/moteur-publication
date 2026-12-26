@@ -1,25 +1,17 @@
-"""Lecture du contenu d'un site : sections, lexique, contrôles, dates, images."""
+"""Lecture du contenu d'un site : entrées, sections, contrôles, dates, images."""
 
 import re
 import shutil
 import subprocess
 
-from .rendu import BuildError, relative, slugify, split_front_matter, split_title, describe
-
-
-def load_pages(site):
-    for page in site["pages"]:
-        page.setdefault("type", "sections")
-        page.setdefault("groups", {})
-        page.setdefault("modules", {})
-    return site
+from .rendu import BuildError, relative, split_front_matter, split_title
 
 
 def content_entries(cfg, site):
     """Toutes les entrées, dans l'ordre du menu : (page, groupe, chemin, front matter, corps)."""
     out = []
     for page in site["pages"]:
-        if page["type"] != "sections":
+        if page.get("type", "sections") != "sections" or "groups" not in page:
             continue
         page_dir = cfg.content / page["key"]
         unknown = {p.name for p in page_dir.glob("*/") if p.is_dir()} - set(page["groups"])
@@ -42,7 +34,7 @@ def content_entries(cfg, site):
                 if hasattr(extension, "entrees"):
                     for path, meta, body in extension.entrees(cfg, page["key"], group):
                         out.append((page["key"], group, path, meta, body))
-            for module in page["modules"].get(group, []):
+            for module in page.get("modules", {}).get(group, []):
                 out += [(page["key"], group, p, m, b) for p, m, b in cfg.extension("modules").entries(cfg, module)]
     for _, _, path, meta, _ in out:
         if not meta.get("title"):
@@ -50,91 +42,37 @@ def content_entries(cfg, site):
     return out
 
 
-def load_sections(cfg, entries, renderer):
-    sections = []
-    for page, group, path, meta, body in entries:
-        for extension in cfg.extensions.values():
-            if hasattr(extension, "avant"):
-                body = extension.avant(cfg, meta, body, meta["id"], path)
-        body_html, anchors = renderer.render(body, path, meta["id"], meta.get("type") == "syntax")
-        section = {
-            "id": meta["id"],
-            "page": page,
-            "group": group,
-            "subgroup": meta.get("subgroup"),
-            "title": meta["title"],
-            "nav": meta.get("nav"),
-            "icon": None,
-            "aka": None,
-            "deprecie": False,
-            "html": body_html,
-            "anchors": anchors,
-            "source": relative(cfg, path),
-            "description": meta.get("description") or describe(body_html),
-        }
-        for extension in cfg.extensions.values():
-            if hasattr(extension, "apres"):
-                extension.apres(cfg, renderer, meta, section, path)
-        sections.append(section)
-    return order_by_subgroup(sections)
+def load_sections(habillage, entries, renderer):
+    return habillage.ordonner([habillage.section(renderer, *entry) for entry in entries])
 
 
-def order_by_subgroup(sections):
-    """Les sections d'un même sous-groupe sont contiguës dans le menu : regroupement dans l'ordre de
-    première apparition, ordre des fichiers conservé, les sections déconseillées en fin de sous-groupe."""
-    groupes, sous_groupes = {}, {}
-    for sec in sections:
-        cle = (sec["page"], sec["group"])
-        groupes.setdefault(cle, len(groupes))
-        sous_groupes.setdefault((*cle, sec["subgroup"]), len(sous_groupes))
-    return sorted(sections, key=lambda s: (groupes[s["page"], s["group"]],
-                                           sous_groupes[s["page"], s["group"], s["subgroup"]], s["deprecie"]))
-
-
-def load_accueil(cfg, site, renderer):
-    """Page d'accueil (content/accueil.md), si site.yml déclare une page de type `accueil`."""
-    pages = [p for p in site["pages"] if p["type"] == "accueil"]
-    if not pages:
-        return None
-    path = cfg.content / "accueil.md"
-    if not path.is_file():
-        raise BuildError(f"{path}: fichier absent, requis par la page `{pages[0]['key']}` de site.yml")
-    meta, body = split_front_matter(path.read_text(encoding="utf-8"), path)
-    body_html, anchors = renderer.render(body, path, pages[0]["key"])
-    return {"title": meta.get("title", pages[0]["label"]), "html": body_html, "anchors": anchors}
-
-
-def load_lexique(cfg, renderer):
-    path = cfg.content / "lexique.md"
-    if not path.exists():
-        return []
-    terms = []
-    parts = re.split(r"^## +(.+)$", path.read_text(encoding="utf-8"), flags=re.M)
-    for term, body in zip(parts[1::2], parts[2::2]):
-        term = term.strip()
-        body_html, _ = renderer.render(body.strip(), path)
-        target = re.search(r'href="#([\w-]+)"', body_html)
-        terms.append({
-            "t": term,
-            "id": "lexterm-" + slugify(term),
-            "html": body_html,
-            "target": target.group(1) if target else None,
-        })
-    return sorted(terms, key=lambda e: slugify(e["t"]))
-
-
-def check_ids_and_links(cfg, site, sections, lexique, accueil, renderer):
+def check_ids_and_links(cfg, habillage, site, sections, lexique, accueil, renderer):
+    """Ids en double et liens internes vers une cible inexistante."""
     known = {page["key"]: "page" for page in site["pages"]}
     known.update({anchor: "accueil" for anchor in (accueil["anchors"] if accueil else [])})
+
+    def poser(anchor, source):
+        if anchor in known and known[anchor] != source:
+            raise BuildError(f"{source}: id `{anchor}` déjà utilisé ({known[anchor]})")
+        known[anchor] = source
+
     for sec in sections:
-        for anchor in [sec["id"], *sec["anchors"]]:
+        if sec["id"] in known:
+            raise BuildError(f"{sec['source']}: id `{sec['id']}` déjà utilisé")
+        known[sec["id"]] = sec["source"]
+        for anchor in sec.get("anchors", []):
             if anchor in known:
                 raise BuildError(f"{sec['source']}: id `{anchor}` déjà utilisé")
             known[anchor] = sec["source"]
+    for src, anchor in getattr(renderer, "anchors", []):
+        poser(anchor, relative(cfg, cfg.racine / src))
     for entry in lexique:
         known[entry["id"]] = "lexique"
-    broken = [f"{relative(cfg, src)}: lien vers #{target} introuvable"
-              for src, target in renderer.links if target not in known]
+    ancres, erreurs = habillage.controles(sections, lexique)
+    known.update({anchor: "lexique" for anchor in ancres})
+    broken = sorted({f"{relative(cfg, cfg.racine / src)}: lien vers #{target} introuvable"
+                     for src, target in renderer.links if target not in known})
+    broken += erreurs
     if broken:
         raise BuildError("\n".join(broken))
 

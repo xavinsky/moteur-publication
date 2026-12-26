@@ -43,8 +43,10 @@ def environnement(dossier, source, groupe):
     return dossier / "bin" / "python"
 
 
-def construire(python, depot, sous, cible):
+def construire(python, depot, sous, cible, revision=None):
     lancer("git", "clone", "-q", str(depot), str(cible))
+    if revision:
+        lancer("git", "-C", str(cible), "checkout", "-q", revision)
     lancer(str(python), str(cible / sous / "build" / "build.py"), cwd=cible / sous)
     return cible / sous / "www"
 
@@ -157,6 +159,7 @@ def main():
     args.add_argument("--captures", type=Path)
     args.add_argument("--pages", nargs="*", default=["index.html", "lexique.html"])
     args.add_argument("--essais", action="store_true")
+    args.add_argument("--ref-site", help="révision du site que construit la référence (défaut : la même)")
     opts = args.parse_args()
     echec = False
     with tempfile.TemporaryDirectory() as dossier:
@@ -170,7 +173,7 @@ def main():
             spec, _, url = spec.partition("=")
             depot, _, sous = spec.partition(":")
             nom = Path(depot).resolve().name
-            avant = construire(ref, Path(depot).resolve(), sous or ".", tmp / f"avant-{nom}" / nom)
+            avant = construire(ref, Path(depot).resolve(), sous or ".", tmp / f"avant-{nom}" / nom, opts.ref_site)
             apres = construire(courant, Path(depot).resolve(), sous or ".", tmp / f"apres-{nom}" / nom)
             ecarts = comparer(avant, apres)
             echec |= bool(ecarts)
