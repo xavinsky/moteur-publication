@@ -66,7 +66,7 @@ class Renderer:
             "blockquote_open": self._tok_blockquote, "table_open": self._tok_table,
             "heading_open": self._tok_heading, "html_block": self._tok_html,
         }
-        for nom in blocs:
+        for nom in DISPONIBLES if blocs is None else blocs:
             if nom not in DISPONIBLES:
                 raise BuildError(f"site.yml, moteur : bloc inconnu `{nom}`")
             DISPONIBLES[nom].installer(self)

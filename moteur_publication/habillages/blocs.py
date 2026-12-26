@@ -134,7 +134,13 @@ class Blocs:
                    "URL": cfg.url, "NOM": cfg.nom, "CLE": cfg.cle, "MARQUE": cfg.marque, "LANGUE": g["langue"],
                    "LOCALE": g["locale"], "FAVICON": g["favicon"], "GROUPE_NOM": g["nom"], "GROUPE_URL": g["url"],
                    "GROUPE_IMAGE": g["image"]}
-        out = (files("moteur_publication") / "static" / "blocs" / "gabarit.html").read_text(encoding="utf-8")
+        dossier = files("moteur_publication") / "static" / "blocs"
+
+        def lire(nom):
+            return (dossier / nom).read_text(encoding="utf-8")
+
+        out = lire("gabarit.html").replace("@@STYLE@@", lire("style.css"))
+        out = re.sub(r"@@JS:([\w.-]+)@@", lambda m: lire(m[1]), out)
         out = out.replace("@@PREFERENCES@@", preferences(cfg, 0.8, 0))
         for nom, valeur in valeurs.items():
             out = out.replace(f"@@{nom}@@", valeur)

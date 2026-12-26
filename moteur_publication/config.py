@@ -48,11 +48,12 @@ class Config:
         self.modules_rel = reglages.get("modules")
         self.modules_dir = self.depot / self.modules_rel if self.modules_rel else None
         self.schema = self._charger(reglages["schema"]) if reglages.get("schema") else None
-        self.habillage = reglages.get("habillage", "texte")
+        # `format: cartes` (réglage de la version 0.1) désigne l'habillage par blocs
+        self.habillage = reglages.get("habillage") or ("blocs" if reglages.get("format") == "cartes" else "texte")
         self.indexer_lexique = reglages.get("indexer_lexique", self.groupe.get("indexer_lexique", True))
         # autres projets du groupe, sauf le site lui-même
         self.projets = self.site.get("projets") or [p for p in self.groupe.get("projets", []) if p["url"] != self.url]
-        self.blocs = reglages.get("blocs", [])
+        self.blocs = reglages.get("blocs")  # None : tous les blocs
         self.redirections = reglages.get("redirections", {})
         self.onglet_github = reglages.get("onglet_github", False)
         # une extension est un module du moteur, ou un fichier .py du dépôt du site
