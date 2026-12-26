@@ -49,6 +49,9 @@ class Config:
         self.modules_dir = self.depot / self.modules_rel if self.modules_rel else None
         self.schema = self._charger(reglages["schema"]) if reglages.get("schema") else None
         self.format = reglages.get("format", "sections")
+        self.indexer_lexique = reglages.get("indexer_lexique", self.groupe.get("indexer_lexique", True))
+        # autres projets du groupe, sauf le site lui-même
+        self.projets = self.site.get("projets") or [p for p in self.groupe.get("projets", []) if p["url"] != self.url]
         self.redirections = reglages.get("redirections", {})
         self.onglet_github = reglages.get("onglet_github", False)
         # une extension est un module du moteur, ou un fichier .py du dépôt du site

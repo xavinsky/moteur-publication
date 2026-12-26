@@ -56,7 +56,7 @@ def construire(racine):
         "pages": site["pages"],
         "home": home,
         "ancres": ancres,
-        "projets": site.get("projets", cfg.groupe.get("projets", [])),
+        "projets": cfg.projets,
         "sections": sections,
         "lexique": lexique,
     }

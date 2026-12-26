@@ -806,6 +806,8 @@ def write_pages(site, sections, lexique, accueil):
             raise BuildError(f"id `{page_id}` réservé : il donnerait la page www/{page_id}.html")
         head = seo_head(cfg.groupe, cfg.mark, f"{title} | {cfg.nom}", description, f"{cfg.url}{page_id}.html")
         out = SEO_BLOCK_RE.sub(lambda _: head, template)
+        if page_id == "lexique" and not cfg.indexer_lexique:
+            out = out.replace(cfg.mark, f'<meta name="robots" content="noindex">\n{cfg.mark}', 1)
         langue = f'<html lang="{cfg.groupe["langue"]}"'
         out = out.replace(f"{langue}>", f'{langue} data-route="{page_id}">', 1)
         (WWW / f"{page_id}.html").write_text(with_content(out, page_id, body), encoding="utf-8")
@@ -819,7 +821,8 @@ def write_pages(site, sections, lexique, accueil):
             f'<meta http-equiv="refresh" content="0; url={cible["url"]}">\n<a href="{cible["url"]}">{html.escape(cible["libelle"])}</a>\n',
             encoding="utf-8")
 
-    entries = [(cfg.url, git_date("content"))] + [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages]
+    entries = [(cfg.url, git_date("content"))] + [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages
+                                                 if p[0] != "lexique" or cfg.indexer_lexique]
     SITEMAP.write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                        + "".join(f"  <url><loc>{html.escape(u)}</loc><lastmod>{d}</lastmod></url>\n"
@@ -864,7 +867,7 @@ def construire(config):
     for sec in sections:
         del sec["source"]
     data = {"title": site["title"], "updated": last_updated(), "pages": site["pages"], "ancres": ancres,
-            "accueil": accueil, "projets": site.get("projets", []), "sections": sections, "lexique": lexique}
+            "accueil": accueil, "projets": cfg.projets, "sections": sections, "lexique": lexique}
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.with_name("search.js").write_text("const SEARCH = " + json.dumps(recherche, ensure_ascii=False) + ";\n",
                                              encoding="utf-8")

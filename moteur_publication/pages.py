@@ -108,6 +108,8 @@ def write_pages(cfg, site, template, sections, lexique, accueil, dates):
         if titles.count(title) > 1:
             raise BuildError(f"titre de page en double : {title}")
         out = SEO_BLOCK_RE.sub(lambda _: seo_head(cfg.groupe, cfg.mark, title, description, cfg.url if page_id == ident else f"{cfg.url}{page_id}.html"), template)
+        if page_id == "lexique" and not cfg.indexer_lexique:
+            out = out.replace(cfg.mark, f'<meta name="robots" content="noindex">\n{cfg.mark}', 1)
         langue = f'<html lang="{cfg.groupe["langue"]}"'
         out = out.replace(f"{langue}>", f'{langue} data-route="{page_id}">', 1)
         out = out.replace('<main id="main-root"></main>', f'<main id="main-root">{contenus[page_id]}</main>', 1)
@@ -117,7 +119,8 @@ def write_pages(cfg, site, template, sections, lexique, accueil, dates):
         encoding="utf-8")
 
     urls = [(cfg.url, max(dates.values(), default=today))]
-    urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages if p[0] != ident]
+    urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages
+             if p[0] != ident and (p[0] != "lexique" or cfg.indexer_lexique)]
     (cfg.www / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
