@@ -52,6 +52,7 @@ class Config:
         self.indexer_lexique = reglages.get("indexer_lexique", self.groupe.get("indexer_lexique", True))
         # autres projets du groupe, sauf le site lui-même
         self.projets = self.site.get("projets") or [p for p in self.groupe.get("projets", []) if p["url"] != self.url]
+        self.blocs = reglages.get("blocs", [])
         self.redirections = reglages.get("redirections", {})
         self.onglet_github = reglages.get("onglet_github", False)
         # une extension est un module du moteur, ou un fichier .py du dépôt du site
