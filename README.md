@@ -13,14 +13,25 @@ menu, recherche, lexique, métadonnées de référencement et `sitemap.xml`.
 
 Un `theme.css` à côté de `content/` s'ajoute au style commun.
 
-## Formats de site
+## Habillages et blocs
 
-`format: sections` (défaut) : une page par fichier Markdown, gabarit, `engine.js` et `style.css` communs.
-`format: cartes` : cartes, comparaisons, dérivations et syntaxes, avec son propre gabarit
-(`moteur_publication/cartes/`).
+La génération est la même pour tous les sites (lecture, liens, pages, sitemap, référencement). Le réglage
+`habillage` choisit la présentation :
+
+- `texte` (défaut) : une section est un document Markdown ; gabarit, `engine.js` et `style.css` communs.
+- `blocs` : une section est une suite de blocs ; gabarit dans `static/blocs/`. Le réglage `blocs` active les
+  modules de `moteur_publication/blocs/` : `maths`, `badges`, `compare`, `categorie`, `derivation`, `refs`,
+  `syntaxes`.
 
 Une extension est un module de `moteur_publication/extensions/` ou un fichier `.py` du dépôt du site. Elle
 peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `motif_titre`.
+
+## Vérifier un changement
+
+```bash
+outils/tekio.sh                      # les quatre sites, comparés à v0.1.0 et au site en ligne
+outils/tekio.sh --essais --captures ../../captures --pages index.html ml-workflow.html
+```
 
 ## Utilisation
 
