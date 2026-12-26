@@ -459,7 +459,7 @@ class Renderer:
 
     def _diagram(self, img, path):
         """Contenu d'un schéma, inséré tel quel ; ses liens internes sont contrôlés."""
-        target = (path.parent / img.attrGet("src")).resolve()
+        target = (ROOT / path.parent / img.attrGet("src")).resolve()
         if not target.is_file():
             raise BuildError(f"{path}: schéma introuvable {img.attrGet('src')}")
         content = target.read_text(encoding="utf-8").strip()
