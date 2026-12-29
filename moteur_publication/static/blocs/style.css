@@ -422,6 +422,12 @@ html{scroll-behavior:smooth;}
   }
   .block-formula .katex{font-size:1.1em;}
   .avec-notations{position:relative;}
+  /* la fiche des notations porte le même signe devant son titre */
+  .panel:has(.fiche-notations) h1::before{
+    content:"n"; display:inline-flex; align-items:center; justify-content:center; width:1.1em; height:1.1em;
+    margin-right:.35em; border:2px solid var(--accent); border-radius:50%; vertical-align:-.1em;
+    font:italic 700 .9em/1 Georgia,serif; color:var(--accent);
+  }
   .lien-notations{
     position:absolute; top:5px; right:5px; width:18px; height:18px; border:1.5px solid var(--accent); border-radius:50%;
     display:flex; align-items:center; justify-content:center; font:italic 700 12px/1 Georgia,serif;

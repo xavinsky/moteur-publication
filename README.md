@@ -32,7 +32,7 @@ peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `m
 ## Fiche des notations
 
 Avec `notations: <id de section>` dans les réglages `moteur` du site, une section dont le front matter porte
-`notations: true` (habillage `blocs`) affiche sur chacun de ses blocs à formules un lien « n » vers cette fiche.
+`notations: true` (habillage `blocs`) affiche sur chacun de ses blocs à formules un lien « n » vers cette fiche, qui porte le même signe devant son titre.
 `libelle_notations` change le texte au survol.
 
 ## Lecture depuis des fichiers

@@ -44,10 +44,13 @@ class Blocs:
             libelle = html.escape(self.cfg.libelle_notations)
             renderer.lien_notations = (f'<a class="lien-notations" href="#{cible}" title="{libelle}" '
                                        f'aria-label="{libelle}">n</a>')
+        contenu = renderer.section(meta, body, rel)
+        if meta["id"] == self.cfg.notations:
+            contenu = f'<div class="fiche-notations">{contenu}</div>'
         return {
             "id": meta["id"], "page": page, "group": group, "subgroup": meta.get("subgroup"),
             "subsubgroup": meta.get("subsubgroup"), "title": meta["title"],
-            "html": renderer.section(meta, body, rel), "source": relative(self.cfg, path),
+            "html": contenu, "source": relative(self.cfg, path),
         }
 
     def ordonner(self, sections):
