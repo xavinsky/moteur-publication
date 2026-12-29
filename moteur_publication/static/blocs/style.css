@@ -421,6 +421,8 @@ html{scroll-behavior:smooth;}
     overflow-x:auto;
   }
   .block-formula .katex{font-size:1.1em;}
+  /* une formule garde sa casse dans un en-tête ou un titre en capitales : x et X désignent deux choses */
+  th .katex, .derivation-title .katex{text-transform:none;}
   .avec-notations{position:relative;}
   /* la fiche des notations porte le même signe devant son titre */
   .panel:has(.fiche-notations) h1::before{
