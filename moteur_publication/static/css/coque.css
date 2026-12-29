@@ -351,6 +351,11 @@ mark.search-mark.current{background:var(--sec4); box-shadow:0 0 0 2px color-mix(
 }
 .nav-subgroup-label:hover{opacity:0.8;}
 .nav-subgroup-items .nav-item{padding-left:34px;}
+/* Sous-sous-groupe (optionnel) : EXACTEMENT le même composant que sous-groupe, un cran plus loin —
+   mêmes classes .nav-subgroup/.nav-subgroup-label/.nav-subgroup-items, juste plus indenté. */
+.nav-subgroup-items .nav-subgroup{margin-top:2px;}
+.nav-subgroup-items .nav-subgroup-label{padding-left:30px; font-size:10px;}
+.nav-subgroup-items .nav-subgroup-items .nav-item{padding-left:46px;}
 
 .nav-item{
   display:block;

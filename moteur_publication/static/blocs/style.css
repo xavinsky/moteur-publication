@@ -23,30 +23,6 @@ html{scroll-behavior:smooth;}
   }
   .page-main{display:none;}
   .page-main.active{display:block;}
-  .nav-group-label .chevron{
-    font-size:10px;
-    opacity:0.5;
-    transition:transform 0.15s ease;
-    transform:rotate(0deg);
-  }
-  .nav-group.collapsed .nav-group-label .chevron{transform:rotate(-90deg);}
-  .nav-group-items{overflow:hidden;}
-  .nav-group.collapsed .nav-group-items{display:none;}
-  .nav-subgroup-label .chevron{
-    font-size:9px;
-    opacity:0.6;
-    transition:transform 0.15s ease;
-    transform:rotate(0deg);
-  }
-  .nav-subgroup.collapsed .nav-subgroup-label .chevron{transform:rotate(-90deg);}
-  .nav-subgroup-items{overflow:hidden;}
-  .nav-subgroup.collapsed .nav-subgroup-items{display:none;}
-  /* Sous-sous-groupe (optionnel) : EXACTEMENT le même composant que sous-groupe, un cran plus loin —
-     mêmes classes .nav-subgroup/.nav-subgroup-label/.nav-subgroup-items, juste plus indenté (cf.
-     buildPanelPage) plutôt qu'une présentation différente pour un niveau hiérarchique différent. */
-  .nav-subgroup-items .nav-subgroup{margin-top:2px;}
-  .nav-subgroup-items .nav-subgroup-label{padding-left:30px; font-size:10px;}
-  .nav-subgroup-items .nav-subgroup-items .nav-item{padding-left:46px;}
   .nav-letter.active{background:var(--sidebar-active); color:#fff; border-color:rgba(255,255,255,0.1);}
 
   /* Lexique — nuage de tags sur 2 niveaux : groupe (tag plein), puis ses sous-groupes (petits tags), toujours visibles */

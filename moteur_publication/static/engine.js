@@ -4,17 +4,11 @@
    les autres sections sont d'autres pages. La recherche porte sur tout le site, avec data/search.js,
    chargé à la première recherche. */
 
-@@PREFERENCES@@
+@@NAVIGATION@@
 
 document.getElementById("last-updated").textContent = "Dernière mise à jour : " + SITE.updated;
 
 /* ---------- Helpers ---------- */
-function el(tag, className, text){
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 // Bouton « Copier » sur chaque bloc de code d'un conteneur (contenu et sorties de générateurs)
 function addCopyButtons(root){
   root.querySelectorAll("pre.block-code").forEach(pre => {
@@ -35,16 +29,7 @@ function addCopyButtons(root){
 
 
 /* ---------- Construction des onglets et des pages ---------- */
-const PAGES = SITE.pages;
-const topTabsEl = document.getElementById("top-tabs");
-const mainRootEl = document.getElementById("main-root");
-// Chaque page HTML porte le contenu de sa seule section, écrit par le build : le moteur le reprend pour
-// l'habiller. Les autres sections sont d'autres pages, atteintes par de vrais liens.
-const CURRENT = document.documentElement.dataset.route || SITE.home;
-function urlOf(id){
-  if (id !== SITE.home) return id + ".html";
-  return location.protocol === "file:" ? "index.html" : "./";
-}
+// Le contenu écrit par le build est repris, puis habillé.
 if (CURRENT === "lexique"){
   SITE.lexique.forEach(e => {
     const def = mainRootEl.querySelector("#" + CSS.escape(e.id) + " .lex-def");
@@ -56,30 +41,13 @@ if (CURRENT === "lexique"){
   if (courante && contenu) courante.html = contenu.innerHTML;
 }
 mainRootEl.textContent = "";
-const idToPage = {};
-const firstIdForPage = {};
-const lastIdForPage = {};
 
 PAGES.forEach(page => {
-  const tab = el("a", "top-tab", page.label);
-  tab.dataset.page = page.key;
-  topTabsEl.appendChild(tab);
-
-  const nav = el("div", "page-navbody");
-  nav.id = "navbody-" + page.key;
-  sidebarScrollEl.appendChild(nav);
-  const main = el("div", "page-main");
-  main.id = "mainpage-" + page.key;
-  mainRootEl.appendChild(main);
-
+  const {nav, main} = ajouterPage(page);
   if (page.type === "accueil") buildAccueilPage(page, nav, main);
   else if (page.type === "lexique") buildLexiquePage(page, nav, main);
   else if (page.type === "generateurs") buildGeneratorsPage(page, nav, main);
-  else buildSectionsPage(page, nav, main);
-});
-PAGES.forEach(page => {
-  const tab = topTabsEl.querySelector('.top-tab[data-page="' + page.key + '"]');
-  tab.href = urlOf(firstIdForPage[page.key] || (page.type === "lexique" ? "lexique" : "index"));
+  else construireSections(page, nav, main, rendrePanneau);
 });
 
 /* Dernier onglet : le dépôt GitHub du projet (réglage `onglet_github`), ouvert dans un nouvel onglet */
@@ -95,66 +63,7 @@ if (SITE.github){
 
 // Menu latéral de l'Accueil : les autres projets du groupe (`projets`)
 const navAccueil = document.getElementById("navbody-accueil");
-if (navAccueil && SITE.projets.length && !SITE.pages.some(p => p.type === "accueil")){
-  const projets = makeNavBox(navAccueil, "group", "Autres projets IA");
-  projets.box.classList.remove("collapsed");
-  SITE.projets.forEach(p => {
-    const a = el("a", "nav-item nav-projet");
-    a.href = p.url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.innerHTML = '<span class="nav-projet-nom">' + escapeHtml(p.nom) + ' ↗</span><span class="nav-projet-desc">' + escapeHtml(p.desc) + '</span>';
-    projets.items.appendChild(a);
-  });
-}
-
-// Boîte repliable du menu latéral, même composant pour un groupe et un sous-groupe
-function makeNavBox(parent, kind, label, count){
-  const box = el("div", "nav-" + kind + " collapsed");
-  const labelEl = el("div", "nav-" + kind + "-label");
-  labelEl.innerHTML = '<span class="label-text"></span>'
-    + (count !== undefined ? '<span class="count">' + count + '</span>' : '')
-    + '<span class="chevron">▾</span>';
-  labelEl.querySelector(".label-text").textContent = label;
-  labelEl.addEventListener("click", () => box.classList.toggle("collapsed"));
-  const items = el("div", "nav-" + kind + "-items");
-  box.append(labelEl, items);
-  parent.appendChild(box);
-  return {box, items};
-}
-
-function makeNavItem(parent, id, title, icon, deprecie){
-  const btn = el("a", "nav-item" + (icon ? " with-icon" : "") + (deprecie ? " deprecated" : ""));
-  btn.href = urlOf(id);
-  if (icon){
-    const img = el("img", "nav-icon");
-    img.src = icon;
-    img.alt = "";
-    btn.appendChild(img);
-  }
-  btn.appendChild(el("span", "", title));
-  btn.dataset.target = id;
-  parent.appendChild(btn);
-}
-
-function makePanel(main, id, title, icon, aka, deprecie){
-  const panel = el("section", "panel");
-  panel.id = "panel-" + id;
-  const header = el("div", "panel-header" + (icon ? " with-icon" : "") + (deprecie ? " deprecated" : ""));
-  if (icon){
-    const img = el("img", "panel-icon");
-    img.src = icon;
-    img.alt = "";
-    header.appendChild(img);
-  }
-  const titles = el("div", "panel-titles");
-  titles.appendChild(el("h1", "", title));
-  if (aka) titles.appendChild(el("div", "panel-aka", "@@AKA@@ : " + aka));
-  header.appendChild(titles);
-  panel.appendChild(header);
-  main.appendChild(panel);
-  return panel;
-}
+if (navAccueil && SITE.projets.length && !SITE.pages.some(p => p.type === "accueil")) construireProjets(navAccueil);
 
 // Regroupe le contenu d'une section en cadres : un cadre par titre de niveau 2 (et un pour ce qui
 // précède le premier titre) ; les schémas, déjà encadrés, restent à part.
@@ -171,54 +80,17 @@ function groupIntoCards(body){
   });
 }
 
-function buildSectionsPage(page, nav, main){
-  const sections = SITE.sections.filter(s => s.page === page.key);
-  if (!sections.length){
-    const empty = el("div", "page-empty");
-    empty.innerHTML = '<div class="page-header"><h2></h2></div><p>Contenu à venir. Rubriques prévues :</p><ul></ul>';
-    empty.querySelector("h2").textContent = page.label;
-    Object.values(page.groups).forEach(label => empty.querySelector("ul").appendChild(el("li", "", label)));
-    main.appendChild(empty);
-  }
-  Object.entries(page.groups).forEach(([groupKey, groupLabel]) => {
-    const groupSections = sections.filter(s => s.group === groupKey);
-    const group = makeNavBox(nav, "group", groupLabel, groupSections.length || undefined);
-    if (!groupSections.length) group.box.classList.add("empty");
-    let currentSub = null, subItems = null;
-    groupSections.forEach(sec => {
-      if (sec.subgroup && sec.subgroup !== currentSub){
-        currentSub = sec.subgroup;
-        subItems = makeNavBox(group.items, "subgroup", sec.subgroup).items;
-      } else if (!sec.subgroup){
-        currentSub = null;
-        subItems = null;
-      }
-      makeNavItem(subItems || group.items, sec.id, sec.nav || sec.title, sec.icon, sec.deprecie);
-      idToPage[sec.id] = page.key;
-      if (!firstIdForPage[page.key]) firstIdForPage[page.key] = sec.id;
-      if (sec.id !== CURRENT) return;
-      const panel = makePanel(main, sec.id, sec.title, sec.icon, sec.aka, sec.deprecie);
-      const body = el("div", "md");
-      body.innerHTML = sec.html;
-      groupIntoCards(body);
-      panel.appendChild(body);
-    });
-  });
+function rendrePanneau(panel, sec){
+  const body = el("div", "md");
+  body.innerHTML = sec.html;
+  groupIntoCards(body);
+  panel.appendChild(body);
 }
 
 // Page d'accueil : présentation du site (content/accueil.md) ; le menu latéral liste les autres
 // projets du groupe (`projets`)
 function buildAccueilPage(page, nav, main){
-  const group = makeNavBox(nav, "group", "Autres projets IA");
-  group.box.classList.remove("collapsed");
-  (SITE.projets || []).forEach(p => {
-    const a = el("a", "nav-item nav-projet");
-    a.href = p.url;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.append(el("span", "nav-projet-nom", p.nom + " ↗"), el("span", "nav-projet-desc", p.desc));
-    group.items.appendChild(a);
-  });
+  construireProjets(nav);
   if (!SITE.accueil || CURRENT !== "index") return;
   const header = el("div", "page-header");
   header.appendChild(el("h1", "", SITE.accueil.title));
@@ -283,16 +155,6 @@ mainRootEl.querySelectorAll(".md table").forEach(table => {
 });
 addCopyButtons(mainRootEl);
 
-/* ---------- Navigation (hash) ---------- */
-let currentPage = null;
-
-function showPage(key){
-  currentPage = key;
-  document.querySelectorAll(".top-tab").forEach(t => t.classList.toggle("active", t.dataset.page === key));
-  document.querySelectorAll(".page-navbody").forEach(n => n.classList.toggle("active", n.id === "navbody-" + key));
-  document.querySelectorAll(".page-main").forEach(m => m.classList.toggle("active", m.id === "mainpage-" + key));
-}
-
 /* Schémas Mermaid : rendus à l'affichage de leur section (un schéma masqué se mesure mal) */
 function renderMermaid(root){
   if (!window.mermaid || !root) return;
@@ -307,82 +169,8 @@ window.addEventListener("load", () => {
   renderMermaid(document.querySelector(".panel.active"));
 });
 
-function showSection(id){
-  const page = idToPage[id];
-  lastIdForPage[page] = id;
-  if (page !== currentPage) showPage(page);
-  const main = document.getElementById("mainpage-" + page);
-  main.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + id));
-  document.querySelectorAll("#navbody-" + page + " .nav-item").forEach(b => {
-    const active = b.dataset.target === id;
-    b.classList.toggle("active", active);
-    if (active){
-      for (let box = b.closest(".nav-subgroup, .nav-group"); box; box = box.parentElement.closest(".nav-subgroup, .nav-group")){
-        box.classList.remove("collapsed");
-      }
-    }
-  });
-  renderMermaid(document.getElementById("panel-" + id));
-  mainRootEl.scrollTo(0, 0);
-}
-
-// Page qui porte une cible : section, onglet, lexique, accueil ou ancre interne
-function pageOf(id){
-  if (idToPage[id]) return id;
-  if (SITE.ancres[id]) return SITE.ancres[id];
-  const page = PAGES.find(p => p.key === id);
-  if (page) return firstIdForPage[page.key] || (page.type === "lexique" ? "lexique" : "index");
-  return id.startsWith("lex-") ? "lexique" : null;
-}
-function adresse(id){
-  const pid = pageOf(id);
-  const ancre = id === pid || PAGES.some(p => p.key === id) ? "" : "#" + id;
-  return urlOf(pid) + ancre;
-}
-function showCurrent(){
-  if (idToPage[CURRENT]) return showSection(CURRENT);
-  showPage(PAGES.find(p => p.type === (CURRENT === "lexique" ? "lexique" : "accueil")).key);
-}
-function scrollToAnchor(id){
-  const target = document.getElementById(id);
-  if (!target){ mainRootEl.scrollTo(0, 0); window.scrollTo(0, 0); return; }
-  if (petitEcran.matches) target.scrollIntoView();
-  else scrollElementIntoMainRoot(target);
-  const marque = target.classList.contains("lex-entry") ? target
-    : target.classList.contains("ancre-exemple") ? target.closest("tr") : null;
-  if (marque){
-    marque.classList.remove("flash");
-    void marque.offsetWidth;
-    marque.classList.add("flash");
-  }
-}
-// pushState plutôt que location.hash = : l'affectation déclenche le défilement natif vers l'ancre,
-// qui décale la fenêtre (cf. scrollElementIntoMainRoot).
-function go(id){
-  const pid = pageOf(id);
-  if (!pid) return;
-  if (pid !== CURRENT){ location.assign(adresse(id)); return; }
-  history.pushState(null, "", id === CURRENT ? location.pathname : "#" + id);
-  scrollToAnchor(id);
-}
-
-document.addEventListener("click", e => {
-  const a = e.target.closest('a[href^="#"]');
-  if (!a || !a.getAttribute("href").slice(1)) return;
-  e.preventDefault();
-  go(decodeURIComponent(a.getAttribute("href").slice(1)));
-});
-const lireAncre = () => decodeURIComponent(location.hash.slice(1));
-window.addEventListener("hashchange", () => scrollToAnchor(lireAncre()));
-if (location.protocol === "file:")
-  mainRootEl.querySelectorAll('a[href^="./"]').forEach(a => a.setAttribute("href", a.getAttribute("href").replace("./", "index.html")));
-// Une adresse « #section » d'une autre page mène à cette page
-const ancreInitiale = lireAncre();
-if (ancreInitiale && pageOf(ancreInitiale) && pageOf(ancreInitiale) !== CURRENT) location.replace(adresse(ancreInitiale));
-else {
-  showCurrent();
-  if (ancreInitiale) scrollToAnchor(ancreInitiale);
-}
+demarrer();
+renderMermaid(document.querySelector(".panel.active"));
 
 /* ---------- Recherche ---------- */
 // Index construit à partir de data/search.js, chargé à la première recherche. Le texte est normalisé

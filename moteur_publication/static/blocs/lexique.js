@@ -13,99 +13,17 @@ const INDUSTRIALISATION_SECTIONS = sectionsOf('industrialisation');
 const SYNTAXES_SECTIONS = sectionsOf('syntaxes');
 const REFERENCES_SECTIONS = sectionsOf('references');
 const LEXIQUE_TERMS = SITE.lexique.map(e => ({t: e.t, d: e.html}));
-document.querySelector('.last-updated').textContent = 'Dernière mise à jour : ' + SITE.updated;
+document.getElementById('last-updated').textContent = 'Dernière mise à jour : ' + SITE.updated;
 
-@@PREFERENCES@@
-
-/* ---------- Constructeur générique nav-group/nav-subgroup/nav-subgroup(imbriqué)/panel ---------- */
-// Composant "catégorie repliable" réutilisé à toute profondeur : `sec.subgroup` (optionnel) crée une
-// boîte .nav-subgroup sous le groupe ; `sec.subsubgroup` (optionnel, ne peut exister que si `subgroup`
-// est renseigné — ex: groupe dl, subgroup "Modèles de base" → subsubgroup "CNN"/"RNN") crée une SECONDE
-// boîte .nav-subgroup imbriquée dans la première, avec exactement le même balisage/comportement (juste
-// plus indenté en CSS) — pas de présentation différente selon le niveau. Contrainte identique à
-// group/subgroup : les entrées partageant un même subgroup (ou un même subsubgroup) DOIVENT rester
-// contiguës dans SITE.sections (le build le vérifie), sinon la boîte se recrée en double.
-function buildPanelPage(sections, groupLabels, navRootEl, mainRootEl, renderPanelBody){
-  let currentGroup = null, currentSubgroup = null, currentSubsubgroup = null;
-  let itemsWrapper = null, subItemsWrapper = null, subsubItemsWrapper = null;
-  function makeCollapsibleBox(parentWrapper, labelClassBase, groupCssClass, label){
-    const wrapper = document.createElement('div');
-    wrapper.className = 'nav-subgroup collapsed';
-    const labelEl = document.createElement('div');
-    labelEl.className = labelClassBase + ' ' + groupCssClass;
-    labelEl.innerHTML = '<span class="label-text">' + label + '</span><span class="chevron">▾</span>';
-    labelEl.addEventListener('click', () => wrapper.classList.toggle('collapsed'));
-    wrapper.appendChild(labelEl);
-    const itemsEl = document.createElement('div');
-    itemsEl.className = 'nav-subgroup-items';
-    wrapper.appendChild(itemsEl);
-    parentWrapper.appendChild(wrapper);
-    return itemsEl;
-  }
-  sections.forEach((sec) => {
-    if (sec.group !== currentGroup){
-      currentGroup = sec.group;
-      currentSubgroup = null;
-      currentSubsubgroup = null;
-      subItemsWrapper = null;
-      subsubItemsWrapper = null;
-      const thisGroupWrapper = document.createElement('div');
-      thisGroupWrapper.className = 'nav-group collapsed';
-      const label = document.createElement('div');
-      label.className = 'nav-group-label ' + sec.group;
-      label.innerHTML = '<span class="label-text">' + groupLabels[sec.group] + '</span><span class="chevron">▾</span>';
-      label.addEventListener('click', () => thisGroupWrapper.classList.toggle('collapsed'));
-      thisGroupWrapper.appendChild(label);
-      const thisItemsWrapper = document.createElement('div');
-      thisItemsWrapper.className = 'nav-group-items';
-      thisGroupWrapper.appendChild(thisItemsWrapper);
-      navRootEl.appendChild(thisGroupWrapper);
-      itemsWrapper = thisItemsWrapper;
-    }
-    if (sec.subgroup && sec.subgroup !== currentSubgroup){
-      currentSubgroup = sec.subgroup;
-      currentSubsubgroup = null;
-      subsubItemsWrapper = null;
-      subItemsWrapper = makeCollapsibleBox(itemsWrapper, 'nav-subgroup-label', sec.group, sec.subgroup);
-    } else if (!sec.subgroup){
-      currentSubgroup = null;
-      currentSubsubgroup = null;
-      subItemsWrapper = null;
-      subsubItemsWrapper = null;
-    }
-    if (sec.subsubgroup && sec.subsubgroup !== currentSubsubgroup){
-      currentSubsubgroup = sec.subsubgroup;
-      subsubItemsWrapper = makeCollapsibleBox(subItemsWrapper, 'nav-subgroup-label', sec.group, sec.subsubgroup);
-    } else if (!sec.subsubgroup){
-      currentSubsubgroup = null;
-      subsubItemsWrapper = null;
-    }
-    const targetWrapper = subsubItemsWrapper || subItemsWrapper || itemsWrapper;
-    const btn = document.createElement('a');
-    btn.className = 'nav-item ' + sec.group;
-    btn.href = sec.id + '.html';
-    btn.dataset.target = sec.id;
-    const titleSpan = document.createElement('span');
-    titleSpan.textContent = sec.title;
-    btn.appendChild(titleSpan);
-    targetWrapper.appendChild(btn);
-    if (sec.id !== CURRENT) return;
-
-    const panel = document.createElement('section');
-    panel.className = 'panel';
-    panel.id = 'panel-' + sec.id;
-
-    const header = document.createElement('div');
-    header.className = 'panel-header';
-    const h1 = document.createElement('h1');
-    h1.textContent = sec.title;
-    header.appendChild(h1);
-    panel.appendChild(header);
-
-    renderPanelBody(panel, sec);
-    mainRootEl.appendChild(panel);
-  });
+/* ---------- Onglets, menus et section affichée ---------- */
+function renderPanelHtml(panel, sec){
+  panel.insertAdjacentHTML('beforeend', sec.html);
 }
+PAGES.forEach(page => {
+  const {nav, main} = ajouterPage(page);
+  if (page.type === 'accueil') construireProjets(nav);
+  else if (page.type !== 'lexique') construireSections(page, nav, main, renderPanelHtml);
+});
 
 /* ---------- groupLabels par page (namespace séparé : "ml" a un libellé différent en Modélisation et en Syntaxes) ---------- */
 const MODELISATION_GROUP_LABELS = groupLabelsOf('modelisation');
@@ -114,30 +32,11 @@ const INDUSTRIALISATION_GROUP_LABELS = groupLabelsOf('industrialisation');
 const SYNTAXES_GROUP_LABELS = groupLabelsOf('syntaxes');
 const REFERENCES_GROUP_LABELS = groupLabelsOf('references');
 
-function renderPanelHtml(panel, sec){
-  panel.insertAdjacentHTML('beforeend', sec.html);
-}
-buildPanelPage(MODELISATION_SECTIONS, MODELISATION_GROUP_LABELS, document.getElementById('navbody-modelisation'), document.getElementById('mainpage-modelisation'), renderPanelHtml);
-buildPanelPage(MATHS_SECTIONS, MATHS_GROUP_LABELS, document.getElementById('navbody-maths'), document.getElementById('mainpage-maths'), renderPanelHtml);
-buildPanelPage(INDUSTRIALISATION_SECTIONS, INDUSTRIALISATION_GROUP_LABELS, document.getElementById('navbody-industrialisation'), document.getElementById('mainpage-industrialisation'), renderPanelHtml);
-buildPanelPage(SYNTAXES_SECTIONS, SYNTAXES_GROUP_LABELS, document.getElementById('navbody-syntaxes'), document.getElementById('mainpage-syntaxes'), renderPanelHtml);
-buildPanelPage(REFERENCES_SECTIONS, REFERENCES_GROUP_LABELS, document.getElementById('navbody-references'), document.getElementById('mainpage-references'), renderPanelHtml);
-
-/* ---------- Accueil : carte rendue au build, menu latéral = autres projets IA (site.yml) ---------- */
+/* ---------- Accueil : carte rendue au build, ---------- */
 if (CURRENT === 'index'){
   document.getElementById('accueil-title').textContent = SITE.accueil.title;
   document.getElementById('accueil-content').innerHTML = SITE.accueil.html;
 }
-SITE.projets.forEach(p => {
-  const a = document.createElement('a');
-  a.className = 'nav-item nav-projet';
-  a.href = p.url;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.innerHTML = '<span class="nav-projet-nom">' + escapeHtml(p.nom) + ' ↗</span><span class="nav-projet-desc">' + escapeHtml(p.desc) + '</span>';
-  document.getElementById('nav-projets').appendChild(a);
-});
-
 /* ---------- Rendu Lexique (liste continue par lettre) ---------- */
 function firstLetter(term){
   return term.replace(/[^A-Za-zÀ-ÿ].*$/, '').charAt(0).toUpperCase();
@@ -285,12 +184,6 @@ LEXIQUE_TERMS.forEach((entry) => {
 // `SYNTAXES_GROUP_LABELS` vs `MODELISATION_GROUP_LABELS`) — la clé de groupe Lexique est donc
 // composée `page-group` pour ne jamais confondre les deux, avec le libellé réel de CHAQUE page
 // (repris directement des `*_GROUP_LABELS` de chaque page, jamais dupliqué à la main ici).
-const idToPage = {};
-MODELISATION_SECTIONS.forEach(s => idToPage[s.id] = 'modelisation');
-MATHS_SECTIONS.forEach(s => idToPage[s.id] = 'maths');
-INDUSTRIALISATION_SECTIONS.forEach(s => idToPage[s.id] = 'industrialisation');
-SYNTAXES_SECTIONS.forEach(s => idToPage[s.id] = 'syntaxes');
-REFERENCES_SECTIONS.forEach(s => idToPage[s.id] = 'references');
 function lexGroupKey(page, group){ return page ? (page + '-' + group) : 'other'; }
 const LEX_GROUP_LABELS = {other: "Autres / transverses"};
 Object.entries({modelisation: MODELISATION_GROUP_LABELS, maths: MATHS_GROUP_LABELS, industrialisation: INDUSTRIALISATION_GROUP_LABELS, syntaxes: SYNTAXES_GROUP_LABELS})
@@ -460,103 +353,4 @@ lexGroupedEl.addEventListener('mouseover', (e) => {
   chip.style.setProperty('--tt-shift', shift + 'px');
 });
 
-/* ---------- Navigation entre pages (onglets) ---------- */
-const PAGES = ['accueil', 'modelisation', 'maths', 'industrialisation', 'syntaxes', 'lexique', 'references'];
-const DEFAULT_ID = {modelisation: MODELISATION_SECTIONS[0].id, maths: MATHS_SECTIONS[0].id, industrialisation: INDUSTRIALISATION_SECTIONS[0].id, syntaxes: SYNTAXES_SECTIONS[0].id, references: REFERENCES_SECTIONS[0].id};
-const lastSectionForPage = {};
-let currentPage = 'accueil';
-// idToPage est défini plus haut (avant le rendu Lexique, qui en a besoin pour désambiguïser les
-// clés de groupe réutilisées entre pages, cf. commentaire "Rendu Lexique" ci-dessus).
-
-function showPage(page){
-  if (!PAGES.includes(page)) return;
-  currentPage = page;
-  document.body.dataset.page = page;
-  document.querySelectorAll('.top-tab').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-  document.querySelectorAll('.page-navbody').forEach(el => el.classList.toggle('active', el.id === 'navbody-' + page));
-  document.querySelectorAll('.page-main').forEach(el => el.classList.toggle('active', el.id === 'mainpage-' + page));
-}
-
-function showSection(id){
-  const page = idToPage[id];
-  if (page){
-    lastSectionForPage[page] = id;
-    if (page !== currentPage) showPage(page);
-  }
-  document.querySelectorAll('.nav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.target === id);
-  });
-  document.querySelectorAll('.panel').forEach(el => {
-    el.classList.toggle('active', el.id === 'panel-' + id);
-  });
-  const activeBtn = document.querySelector('.nav-item[data-target="' + id + '"]');
-  if (activeBtn){
-    // Tous les niveaux : groupe, sous-groupe et sous-sous-groupe
-    for (let box = activeBtn.closest('.nav-subgroup, .nav-group'); box; box = box.parentElement.closest('.nav-subgroup, .nav-group')){
-      box.classList.remove('collapsed');
-    }
-  }
-  document.getElementById('main-root').scrollTo(0, 0);
-  window.scrollTo(0, 0);
-}
-
-document.querySelectorAll('.top-tab').forEach(tab => {
-  const page = tab.dataset.page;
-  tab.href = urlOf(DEFAULT_ID[page] || (page === 'accueil' ? 'index' : page));
-});
-
-// Page qui porte une cible : section, onglet, lexique, accueil ou ancre interne
-function pageOf(id){
-  if (idToPage[id]) return id;
-  if (SITE.ancres[id]) return SITE.ancres[id];
-  if (DEFAULT_ID[id]) return DEFAULT_ID[id];
-  if (id === 'accueil') return 'index';
-  return id.startsWith('lex') ? 'lexique' : null;
-}
-function adresse(id){
-  const pid = pageOf(id);
-  return urlOf(pid) + (id === pid || PAGES.includes(id) ? '' : '#' + id);
-}
-function scrollToAnchor(id){
-  const target = id && document.getElementById(id);
-  if (!target){ document.getElementById('main-root').scrollTo(0, 0); window.scrollTo(0, 0); return; }
-  if (petitEcran.matches) target.scrollIntoView();
-  else { scrollElementIntoMainRoot(target); window.scrollTo(0, 0); }
-}
-// Cible d'une autre page : on y va ; sinon on défile jusqu'à elle
-function go(id){
-  const pid = pageOf(id);
-  if (!pid) return;
-  if (pid !== CURRENT){ location.assign(adresse(id)); return; }
-  history.pushState(null, '', id === CURRENT ? location.pathname : '#' + id);
-  scrollToAnchor(id);
-}
-const lireAncre = () => decodeURIComponent(location.hash.slice(1));
-window.addEventListener('hashchange', () => scrollToAnchor(lireAncre()));
-
-// Liens `#id` (Lexique, schémas) : l'adresse de leur page quand elle est ailleurs
-document.querySelectorAll('#main-root a[href^="#"]').forEach(a => {
-  const id = decodeURIComponent(a.getAttribute('href').slice(1));
-  const pid = id && pageOf(id);
-  if (pid && pid !== CURRENT) a.setAttribute('href', adresse(id));
-});
-if (location.protocol === 'file:')
-  document.querySelectorAll('#main-root a[href^="./"]').forEach(a => a.setAttribute('href', a.getAttribute('href').replace('./', 'index.html')));
-// Les liens qui gèrent déjà leur clic (Lexique, schémas) ont appelé preventDefault avant.
-document.addEventListener('click', e => {
-  if (e.defaultPrevented) return;
-  const a = e.target.closest('a[href^="#"]');
-  const id = a ? decodeURIComponent(a.getAttribute('href').slice(1)) : '';
-  if (!id) return;
-  e.preventDefault();
-  go(id);
-});
-
-// Une adresse « #section » d'une autre page mène à cette page
-const ancreInitiale = lireAncre();
-if (ancreInitiale && pageOf(ancreInitiale) && pageOf(ancreInitiale) !== CURRENT) location.replace(adresse(ancreInitiale));
-else {
-  if (idToPage[CURRENT]) showSection(CURRENT);
-  else showPage(CURRENT === 'index' ? 'accueil' : CURRENT);
-  if (ancreInitiale) scrollToAnchor(ancreInitiale);
-}
+demarrer();

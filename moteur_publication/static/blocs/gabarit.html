@@ -63,29 +63,7 @@ var stockage = {
     <a class="home-link" href="@@GROUPE_URL@@" title="Retour à @@GROUPE_NOM@@"><img src="@@GROUPE_IMAGE@@" width="36" height="36" alt="@@GROUPE_NOM@@"></a>
     @@MARQUE@@
   </div>
-  <div class="top-tabs">
-    <div class="top-tab-col">
-      <a class="top-tab active" data-page="accueil">Accueil</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="modelisation">Modélisation</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="maths">Maths</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="industrialisation">Industrialisation</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="syntaxes">Syntaxes</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="lexique">Lexique</a>
-    </div>
-    <div class="top-tab-col">
-      <a class="top-tab" data-page="references">Refs</a>
-    </div>
-  </div>
+  <nav class="top-tabs" id="top-tabs"></nav>
   <div class="topnav-search">
     <input type="search" id="search-input" placeholder="Rechercher… ( / )" autocomplete="off" aria-controls="search-results">
     <div id="search-results" hidden></div>
@@ -99,16 +77,6 @@ var stockage = {
 <div id="body-row">
 <nav id="sidebar">
   <div id="sidebar-scroll">
-    <div id="navbody-accueil" class="page-navbody active">
-      <div class="nav-group">
-        <div class="nav-group-label"><span class="label-text">Autres projets IA</span></div>
-        <div class="nav-group-items" id="nav-projets"></div>
-      </div>
-    </div>
-    <div id="navbody-modelisation" class="page-navbody"></div>
-    <div id="navbody-maths" class="page-navbody"></div>
-    <div id="navbody-industrialisation" class="page-navbody"></div>
-    <div id="navbody-syntaxes" class="page-navbody"></div>
     <div id="navbody-lexique" class="page-navbody">
       <div class="nav-group">
         <div class="nav-group-label lexique"><span class="label-text">Groupe</span></div>
@@ -119,7 +87,6 @@ var stockage = {
         <div class="nav-letters" id="nav-letters"></div>
       </div>
     </div>
-    <div id="navbody-references" class="page-navbody"></div>
   </div>
 
   <div class="sidebar-footer">
@@ -130,7 +97,7 @@ var stockage = {
       <button id="scrollbar-toggle" type="button" aria-label="Afficher/masquer la barre de défilement du menu"></button>
       <button id="sidebar-toggle" type="button" aria-label="Masquer le menu latéral" title="Masquer le menu (touche M)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg></button>
     </div>
-    <div class="last-updated"></div>
+    <div class="last-updated" id="last-updated"></div>
   </div>
 </nav>
 
@@ -139,10 +106,6 @@ var stockage = {
     <div class="panel-header"><div data-titre id="accueil-title"></div></div>
     <div id="accueil-content"></div>
   </div>
-  <div id="mainpage-modelisation" class="page-main"></div>
-  <div id="mainpage-maths" class="page-main"></div>
-  <div id="mainpage-industrialisation" class="page-main"></div>
-  <div id="mainpage-syntaxes" class="page-main"></div>
   <div id="mainpage-lexique" class="page-main">
     <div class="page-header"><div data-titre>Lexique</div></div>
     <div class="page-header">
@@ -155,19 +118,15 @@ var stockage = {
     </div>
     <div id="lex-content"></div>
   </div>
-  <div id="mainpage-references" class="page-main"></div>
 </main>
 </div>
 
 <script src="data/content.js"></script>
 <script>
+@@NAVIGATION@@</script>
+<script>
 // Chaque page HTML porte le contenu de sa seule section, écrit par le build : le moteur le reprend pour
 // l'habiller. Les autres sections sont d'autres pages, atteintes par de vrais liens.
-const CURRENT = document.documentElement.dataset.route || 'index';
-function urlOf(id){
-  if (id !== 'index') return id + '.html';
-  return location.protocol === 'file:' ? 'index.html' : './';
-}
 (function(){
   const statique = document.getElementById('statique');
   const courante = SITE.sections.find(s => s.id === CURRENT) || (CURRENT === 'index' ? SITE.accueil : null);
@@ -190,7 +149,7 @@ function urlOf(id){
 </script>
 
 <script>
-@@JS:navigation.js@@</script>
+@@JS:lexique.js@@</script>
 
 <script>
 @@JS:recherche.js@@</script>
