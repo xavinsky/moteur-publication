@@ -276,6 +276,7 @@
     tous.classList.toggle("active", actifs.size === sites.length);
     boutons.forEach(({nom, b}) => {
       b.classList.toggle("grise", !actifs.has(nom));
+      b.classList.toggle("seul", actifs.size === 1 && actifs.has(nom));
       b.classList.toggle("active", actifs.size === 1 && actifs.has(nom));
       b.setAttribute("aria-pressed", String(actifs.has(nom)));
     });
