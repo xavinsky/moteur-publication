@@ -3,7 +3,8 @@
 Usage : python -m moteur_publication.lexiquia DOSSIER [--groupe groupe_tekio]
 
 Les sites sont les `projets` de groupe.yml, sauf ceux marqués `index: false` ; `lexique_commun` y donne
-le nom, l'adresse et la marque de la page."""
+le nom, l'adresse et la marque de la page, et dans `reunir` des listes de noms d'un même terme (le premier
+titre l'entrée)."""
 
 import argparse
 import html
@@ -26,7 +27,7 @@ def construire(dossier, groupe="groupe_tekio"):
     source = files(groupe)
     g = yaml.safe_load((source / "groupe.yml").read_text(encoding="utf-8"))
     lexique = g["lexique_commun"]
-    donnees = {"nom": lexique["nom"],
+    donnees = {"nom": lexique["nom"], "reunir": lexique.get("reunir", []),
                "sites": [{"nom": p["nom"], "url": p["url"]} for p in g["projets"] if p.get("index", True)]}
     cfg = argparse.Namespace(cle="lexiquia", libelle_aka="")
     script = (navigation_sans_pages(cfg) + "\n\n" + _lire("lexiquia/lexiquia.js"))

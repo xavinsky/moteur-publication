@@ -1,7 +1,7 @@
 /* ---------- Lexique commun aux sites du groupe ----------
    La page lit le lexique de chaque site dans son data/index.js : elle suit les sites sans être
    reconstruite. Un terme défini par plusieurs sites tient dans une seule entrée, avec une définition
-   par site. Le bandeau mène aux sites. Dessous, une barre qui reste à l'écran porte un bouton par site,
+   par site (voir `reunions` pour les noms qui diffèrent). Le bandeau mène aux sites. Dessous, une barre qui reste à l'écran porte un bouton par site,
    au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
    ou un autre rallume ceux que ce dernier clic avait grisés.
    La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu,
@@ -71,15 +71,44 @@
       ({id, terme, texte, html, section, href: index.url + (pages.get(section) || ""), maths: index.maths}));
   };
 
+  // Noms à réunir en une entrée : « Nom (précision) » rejoint « Nom » quand aucune autre précision de ce
+  // nom n'existe et qu'aucun site ne définit les deux, qui seraient alors deux notions. `LEXIQUIA.reunir`
+  // ajoute les cas que cette règle laisse séparés. Calculé sur tous les sites, allumés ou non.
+  function reunions(){
+    const noms = new Map();        // nom normalisé -> sites qui le définissent
+    const precisions = new Map();  // nom sans parenthèse -> noms précisés
+    sites.forEach(site => site.termes.forEach(t => {
+      const nom = norm(t.terme), court = norm(t.terme.replace(/\s*\([^()]*\)$/, ""));
+      if (!noms.has(nom)) noms.set(nom, {terme: t.terme, sites: new Set()});
+      noms.get(nom).sites.add(site.nom);
+      if (court !== nom) precisions.set(court, (precisions.get(court) || new Set()).add(nom));
+    }));
+    const vers = new Map();        // nom -> {cle, terme} de son entrée
+    precisions.forEach((precises, court) => {
+      const [nom] = precises;
+      if (precises.size > 1 || !noms.has(court)) return;
+      if ([...noms.get(nom).sites].some(s => noms.get(court).sites.has(s))) return;
+      const entree = {cle: court, terme: noms.get(nom).terme};
+      vers.set(court, entree).set(nom, entree);
+    });
+    LEXIQUIA.reunir.forEach(groupe => {
+      const entree = {cle: norm(groupe[0]), terme: groupe[0]};
+      groupe.forEach(nom => vers.set(norm(nom), entree));
+    });
+    return vers;
+  }
+
   // Tous les termes, chaque définition marquée selon que son site est allumé
   function entrees(){
-    const parTerme = new Map();
+    const parTerme = new Map(), vers = reunions();
     sites.forEach(site => site.termes.forEach(t => {
       const actif = actifs.has(site.nom);
       if (cacher && !actif) return;
-      const cle = norm(t.terme);
-      if (!parTerme.has(cle)) parTerme.set(cle, {cle, terme: t.terme, id: t.id, definitions: []});
-      parTerme.get(cle).definitions.push({site: site.nom, actif, ...t});
+      const {cle, terme} = vers.get(norm(t.terme)) || {cle: norm(t.terme), terme: t.terme};
+      if (!parTerme.has(cle)) parTerme.set(cle, {cle, terme, id: t.id, autres: new Set(), definitions: []});
+      const entree = parTerme.get(cle);
+      if (t.id !== entree.id) entree.autres.add(t.id);
+      entree.definitions.push({site: site.nom, actif, ...t});
     }));
     return [...parTerme.values()].sort((a, b) => a.cle.localeCompare(b.cle, "fr"));
   }
@@ -87,6 +116,12 @@
   function entree(e){
     const bloc = el("div", "lex-entry" + (e.definitions.some(d => d.actif) ? "" : " grise"));
     bloc.id = e.id;
+    // les liens des sites visent leur propre nom du terme
+    e.autres.forEach(id => {
+      const ancre = el("span");
+      ancre.id = id;
+      bloc.appendChild(ancre);
+    });
     bloc.appendChild(el("div", "lex-term", e.terme));
     e.definitions.forEach(d => {
       const source = el("a", "lex-source", d.site);
@@ -228,10 +263,11 @@
       scrollElementIntoMainRoot(cible);
       mainRootEl.scrollTop -= barre.offsetHeight;
     }
-    if (cible.classList.contains("lex-entry")){
-      cible.classList.remove("flash");
-      void cible.offsetWidth;
-      cible.classList.add("flash");
+    const marque = cible.closest(".lex-entry");
+    if (marque){
+      marque.classList.remove("flash");
+      void marque.offsetWidth;
+      marque.classList.add("flash");
     }
     return true;
   }
