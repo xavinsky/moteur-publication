@@ -141,6 +141,11 @@ class Blocs:
 
         coque = (dossier.parent / "css" / "coque.css").read_text(encoding="utf-8")
         out = lire("gabarit.html").replace("@@STYLE@@", coque + lire("style.css"))
+        if cfg.lexique_commun:
+            # pas de page lexique : ses titres ne figurent pas dans le HTML des pages
+            out, n = re.subn(r'(<div id="mainpage-lexique" class="page-main">).*?(\n  </div>\n</main>)', r"\1\2", out, flags=re.S)
+            if n != 1:
+                raise BuildError("gabarit : bloc du lexique introuvable")
         out = re.sub(r"@@JS:([\w.-]+)@@", lambda m: lire(m[1]), out)
         out = out.replace("@@NAVIGATION@@", navigation(cfg, 0.8, 0)).replace("@@RECHERCHE@@", recherche())
         for nom, valeur in valeurs.items():
