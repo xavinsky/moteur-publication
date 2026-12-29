@@ -4,4 +4,4 @@
 .menu-sites[hidden]{display:none;}
 .menu-sites a{display:block; padding:8px 16px; font-family:var(--font-body); font-size:14px; font-weight:400; color:var(--ink); text-decoration:none; text-align:left;}
 #topnav .menu-sites a:hover, #topnav .menu-sites a:focus-visible{background:var(--accent); color:#fff;}
-.menu-sites a:last-child{border-top:1px solid var(--line);}
+.menu-sites a:first-child{border-bottom:1px solid var(--line);}

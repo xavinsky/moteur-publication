@@ -31,8 +31,11 @@ def liens_sites(cfg, suite=""):
 
 
 def menu_sites(cfg):
-    """Entrées du menu des sites : les autres projets du groupe, le lexique commun, puis le groupe."""
-    entrees = [*cfg.projets, *([cfg.lexique_commun] if cfg.lexique_commun else []), cfg.groupe]
+    """Entrées du menu des sites : le groupe, les autres sites, le lexique commun, puis les applications
+    (projets `index: false`)."""
+    entrees = [cfg.groupe, *(p for p in cfg.projets if p.get("index", True)),
+               *([cfg.lexique_commun] if cfg.lexique_commun else []),
+               *(p for p in cfg.projets if not p.get("index", True))]
     return [{"nom": e["nom"], "url": e["url"]} for e in entrees if e["url"] != getattr(cfg, "url", None)]
 
 

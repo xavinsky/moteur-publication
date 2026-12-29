@@ -19,7 +19,7 @@ function adresseLocale(url){
 }, true));
 
 /* Menu des sites : au survol du logo ou du nom du site. Sans survol (écran tactile), le premier toucher
-   l'ouvre ; le logo garde son lien vers le groupe, qui est aussi la dernière entrée. */
+   l'ouvre ; le logo garde son lien vers le groupe, qui est aussi la première entrée. */
 const SITES = @@SITES@@;
 (function(){
   const marque = document.querySelector("#topnav .brand");
