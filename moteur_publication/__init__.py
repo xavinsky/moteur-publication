@@ -7,6 +7,7 @@ import sys
 from . import habillages
 from .config import Config
 from .contenu import check_ids_and_links, content_entries, copy_media, git_dates, load_sections
+from .index import construire_index, ecrire_index
 from .pages import write_pages
 from .rendu import BuildError, relative, texte
 
@@ -43,13 +44,14 @@ def construire(racine):
     for sec in sections:
         sec.pop("description", None)
     updated = max(dates.values(), default=datetime.date.today().isoformat())
-    recherche = {s["id"]: texte(s.pop("html")) for s in sections}
-    if habillage.lexique_dans_donnees:
-        for sec in sections:
+    index = construire_index(cfg, habillage, site, sections, lexique, home, ancres)
+    for sec in sections:
+        del sec["html"]
+        if habillage.lexique_dans_donnees:
             del sec["source"]
-        recherche.update({e["id"]: texte(e["html"]) for e in lexique})
-    else:
-        recherche.update({e["id"]: texte(e.pop("html")) for e in lexique})
+    if not habillage.lexique_dans_donnees:
+        for entree in lexique:
+            del entree["html"]
     data = {
         "title": site["title"],
         "updated": datetime.date.fromisoformat(updated).strftime("%d/%m/%Y"),
@@ -67,8 +69,7 @@ def construire(racine):
         data["github"] = cfg.github
     output = cfg.www / "data" / "content.js"
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.with_name("search.js").write_text(
-        "const SEARCH = " + json.dumps(recherche, ensure_ascii=False) + ";\n", encoding="utf-8")
+    ecrire_index(output.with_name("index.js"), index)
     output.write_text(
         "// Généré par moteur-publication depuis content/ : ne pas éditer à la main.\n"
         "const SITE = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",

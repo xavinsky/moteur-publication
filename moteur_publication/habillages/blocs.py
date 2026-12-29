@@ -8,7 +8,7 @@ from importlib.resources import files
 
 from ..blocs import Renderer
 from ..rendu import BuildError, relative, slugify, split_front_matter
-from ..statique import navigation
+from ..statique import navigation, recherche
 
 DESCRIPTION_MAX = 160
 # Renvois qui supposent un ordre de lecture entre pages, alors qu'on arrive sur chacune par la
@@ -142,7 +142,7 @@ class Blocs:
         coque = (dossier.parent / "css" / "coque.css").read_text(encoding="utf-8")
         out = lire("gabarit.html").replace("@@STYLE@@", coque + lire("style.css"))
         out = re.sub(r"@@JS:([\w.-]+)@@", lambda m: lire(m[1]), out)
-        out = out.replace("@@NAVIGATION@@", navigation(cfg, 0.8, 0))
+        out = out.replace("@@NAVIGATION@@", navigation(cfg, 0.8, 0)).replace("@@RECHERCHE@@", recherche())
         for nom, valeur in valeurs.items():
             out = out.replace(f"@@{nom}@@", valeur)
         return out

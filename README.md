@@ -8,7 +8,7 @@ menu, recherche, lexique, métadonnées de référencement et `sitemap.xml`.
 | Niveau | Où | Contenu |
 |---|---|---|
 | Moteur | ce paquet | gabarit, `engine.js`, feuilles de style, rendu Markdown ; rien de propre à un groupe ou à un site |
-| Groupe de publication | un paquet de données avec `groupe.yml` | `nom`, `url`, `image`, `favicon`, `langue`, `locale` ; facultatifs : `projets` (autres projets listés dans le menu de chaque site), `indexer_lexique` |
+| Groupe de publication | un paquet de données avec `groupe.yml` | `nom`, `url`, `image`, `favicon`, `langue`, `locale` ; facultatifs : `projets` (autres projets listés dans le menu de chaque site, `index: false` pour ceux sans recherche), `lexique_commun`, `indexer_lexique` |
 | Site | `content/site.yml`, clé `moteur` | `groupe`, `nom`, `cle`, `url`, `titre`, `description`, `marque` ; facultatifs : `github`, `scripts`, `lexique_titre`, `lexique_description`, `extensions`, `modules`, `schema` |
 
 La coque (couleurs, bandeau, recherche, thème, menu latéral, mobile) est dans `static/css/coque.css`, commune aux
@@ -28,6 +28,20 @@ La génération est la même pour tous les sites (lecture, liens, pages, sitemap
 
 Une extension est un module de `moteur_publication/extensions/` ou un fichier `.py` du dépôt du site. Elle
 peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `motif_titre`.
+
+## Recherche et lexique communs
+
+Chaque site publie `data/index.js` : le texte de ses sections et son lexique. La recherche d'un site lit le
+sien puis ceux des autres `projets` du groupe, et affiche ses propres résultats en premier.
+
+La page du lexique commun lit les mêmes index au chargement. Elle se construit à part, et ne demande
+une nouvelle construction que si la liste des sites change :
+
+```bash
+python -m moteur_publication.lexiquia DOSSIER --groupe groupe_tekio
+```
+
+Elle prend son nom, son adresse et sa marque dans `lexique_commun` de `groupe.yml`.
 
 ## Vérifier un changement
 

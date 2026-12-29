@@ -207,6 +207,7 @@ body{
   z-index:40;
 }
 .sr-empty{padding:12px 14px; font-size:13px; color:var(--muted);}
+.sr-site{padding:8px 14px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-dark); background:var(--accent-soft); border-bottom:1px solid var(--line);}
 .sr-item{
   display:block;
   width:100%;

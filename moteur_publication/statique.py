@@ -14,11 +14,17 @@ def _lire(nom):
 
 
 def navigation(cfg, zoom_min, marge):
-    """JavaScript commun aux habillages : préférences (zoom, thème, menu latéral) et navigation."""
-    code = _lire("js/preferences.js").rstrip() + "\n\n" + _lire("js/navigation.js").rstrip()
+    """JavaScript commun aux habillages : préférences (zoom, thème, menu latéral), navigation et formules
+    écrites en texte."""
+    code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "navigation", "maths"))
     for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka)):
         code = code.replace(f"@@{nom}@@", str(valeur).replace("\\", "\\\\").replace('"', '\\"'))
     return code
+
+
+def recherche():
+    """JavaScript de la recherche, commun aux habillages."""
+    return _lire("js/recherche.js")
 
 
 def gabarit(cfg):
@@ -45,6 +51,7 @@ def copier(cfg):
     """engine.js, style.css (suivi de theme.css si le site en a un) et l'image du groupe dans www/."""
     cfg.www.mkdir(parents=True, exist_ok=True)
     moteur = _lire("engine.js").replace("@@NAVIGATION@@", navigation(cfg, 0.7, 12))
+    moteur = moteur.replace("@@RECHERCHE@@", recherche().rstrip())
     for nom, valeur in (("CLE", cfg.cle), ("LEXIQUE_INTRO", cfg.lexique_intro)):
         moteur = moteur.replace(f"@@{nom}@@", valeur.replace("\\", "\\\\").replace('"', '\\"'))
     (cfg.www / "engine.js").write_text(moteur, encoding="utf-8")

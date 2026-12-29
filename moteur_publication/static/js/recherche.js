@@ -1,9 +1,11 @@
-/* ---------- Recherche globale (moteur et présentation de memoria-gcp) ----------
-   Index construit à partir de data/search.js, chargé à la première recherche : les formules y
-   figurent sous leur forme source. Le texte est normalisé caractère par caractère
-   (minuscules, sans accents) en gardant la même longueur que l'original, pour que les positions
-   trouvées dans le texte normalisé servent directement à l'extrait et au surlignage. */
+/* ---------- Recherche commune aux sites du groupe ----------
+   Chaque site publie son index, data/index.js (sections et lexique). Celui du site affiché est chargé
+   à la première recherche, puis ceux des autres projets (`SITE.projets`) : ses résultats viennent en
+   premier, suivis de ceux de chaque autre site. Le texte est normalisé caractère par caractère
+   (minuscules, sans accents) en gardant la longueur de l'original, pour que les positions trouvées
+   dans le texte normalisé servent à l'extrait et au surlignage. */
 (function(){
+  const MAX_ICI = 40, MAX_AILLEURS = 6;
   const normCache = new Map();
   function normChar(c){
     const code = c.charCodeAt(0);
@@ -21,35 +23,41 @@
     for (let i = 0; i < s.length; i++) out += normChar(s[i]);
     return out;
   }
-  function el(tag, className, text){
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
+  const searchInput = document.getElementById("search-input");
+  const resultsEl = document.getElementById("search-results");
 
-  const pageLabel = Object.fromEntries(SITE.pages.map(p => [p.key, p.label]));
-  const searchIndex = [];
-  function indexEntry(id, page, title){
-    const brut = el("div", "", SEARCH[id] || "");
-    const text = plainMathText(brut).replace(/\s+/g, " ").trim();
-    searchIndex.push({id, page, title, titleN: norm(title), text, textN: norm(text)});
-  }
-  let indexState = 0;   // 0 : à charger, 1 : en cours, 2 : prêt
-  function loadIndex(){
-    if (indexState) return;
-    indexState = 1;
-    const script = document.createElement("script");
-    script.src = "data/search.js";
-    script.onload = () => {
-      SITE.sections.forEach(s => indexEntry(s.id, s.page, s.title));
-      SITE.lexique.forEach(e => indexEntry("lexterm-" + slugify(e.t), "lexique", e.t));
-      indexState = 2;
-      if (searchInput.value.trim()) renderResults();
+  // Un index par site, rangé à la place du site dans `projets` : l'ordre d'affichage est stable
+  const ici = {entrees: [], etat: 0};   // 0 : à charger, 1 : en cours, 2 : prêt
+  const autres = (SITE.projets || []).filter(p => p.index !== false)
+    .map(p => ({nom: p.nom, url: p.url, entrees: [], etat: 0}));
+  const attendus = new Map();   // adresse du script -> site
+
+  function entrees(index, locales){
+    const texte = t => index.maths ? plainMathText(el("div", "", t)) : t;
+    const entree = ([id, href, page, title, brut]) => {
+      const text = texte(brut).replace(/\s+/g, " ").trim();
+      return {id: locales ? id : null, href: locales ? null : index.url + href, page: index.pages[page],
+              title, titleN: norm(title), text, textN: norm(text)};
     };
-    script.onerror = () => { indexState = 0; };
+    return index.sections.concat(index.lexique.map(e => [e[0], e[1], "lexique", e[2], e[3]])).map(entree);
+  }
+  window.moteurIndex = index => {
+    const site = attendus.get(document.currentScript.getAttribute("src"));
+    if (!site) return;
+    site.entrees = entrees(index, site === ici);
+  };
+  function charger(site, src){
+    if (site.etat) return;
+    site.etat = 1;
+    attendus.set(src, site);
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => { site.etat = 2; if (searchInput.value.trim()) renderResults(); };
+    script.onerror = () => { site.etat = 0; script.remove(); };
     document.head.appendChild(script);
   }
+  const chargerIci = () => charger(ici, "data/index.js");
+  const chargerAutres = () => autres.forEach(site => charger(site, site.url + "data/index.js"));
 
   function queryTerms(q){
     return norm(q).split(/\s+/).filter(Boolean);
@@ -59,12 +67,12 @@
     while (pos >= 0 && n < max){ n++; pos = hay.indexOf(term, pos + term.length); }
     return n;
   }
-  function search(q){
+  function search(index, q, max){
     const terms = queryTerms(q);
     if (!terms.length) return [];
     const phrase = terms.join(" ");
     const results = [];
-    searchIndex.forEach(entry => {
+    index.forEach(entry => {
       let score = 0;
       for (const t of terms){
         const inTitle = entry.titleN.includes(t);
@@ -75,7 +83,7 @@
       if (terms.length > 1 && (entry.titleN.includes(phrase) || entry.textN.includes(phrase))) score += 8;
       results.push({entry, score});
     });
-    return results.sort((a, b) => b.score - a.score).slice(0, 40);
+    return results.sort((a, b) => b.score - a.score).slice(0, max);
   }
 
   // Intervalles [début, fin) des occurrences des termes dans un texte normalisé, fusionnés
@@ -144,30 +152,40 @@
     });
   }
 
-  const searchInput = document.getElementById("search-input");
-  const resultsEl = document.getElementById("search-results");
   let currentResults = [], selected = 0, searchTimer = null;
 
+  function item(r, i, terms){
+    const node = el("button", "sr-item" + (i === selected ? " selected" : ""));
+    node.type = "button";
+    const head = el("div", "sr-head");
+    head.append(el("span", "sr-page", r.entry.page), el("span", "sr-title", r.entry.title));
+    const snippet = el("div", "sr-snippet");
+    snippet.innerHTML = snippetHtml(r.entry, terms);
+    node.append(head, snippet);
+    node.addEventListener("mousedown", e => e.preventDefault());
+    node.addEventListener("click", () => openResult(i));
+    return node;
+  }
   function renderResults(){
     const q = searchInput.value.trim();
     if (!q){ resultsEl.hidden = true; return; }
-    if (indexState !== 2){ loadIndex(); return; }
-    currentResults = search(q);
-    selected = 0;
+    chargerIci();
+    chargerAutres();
+    if (ici.etat !== 2) return;
     const terms = queryTerms(q);
+    const choisi = currentResults[selected] && currentResults[selected].entry;
+    const groupes = [{nom: null, resultats: search(ici.entrees, q, MAX_ICI)}]
+      .concat(autres.map(site => ({nom: site.nom, resultats: search(site.entrees, q, MAX_AILLEURS)})))
+      .filter(g => g.resultats.length);
+    currentResults = groupes.flatMap(g => g.resultats);
+    // l'index d'un autre site arrive après coup : le résultat choisi le reste
+    selected = Math.max(0, currentResults.findIndex(r => r.entry === choisi));
     resultsEl.innerHTML = "";
-    if (!currentResults.length) resultsEl.appendChild(el("div", "sr-empty", "Aucun résultat."));
-    currentResults.forEach((r, i) => {
-      const item = el("button", "sr-item" + (i === 0 ? " selected" : ""));
-      item.type = "button";
-      const head = el("div", "sr-head");
-      head.append(el("span", "sr-page", pageLabel[r.entry.page]), el("span", "sr-title", r.entry.title));
-      const snippet = el("div", "sr-snippet");
-      snippet.innerHTML = snippetHtml(r.entry, terms);
-      item.append(head, snippet);
-      item.addEventListener("mousedown", e => e.preventDefault());
-      item.addEventListener("click", () => openResult(i));
-      resultsEl.appendChild(item);
+    if (!groupes.length || groupes[0].nom) resultsEl.appendChild(el("div", "sr-empty", "Aucun résultat sur ce site."));
+    let i = 0;
+    groupes.forEach(g => {
+      if (g.nom) resultsEl.appendChild(el("div", "sr-site", g.nom));
+      g.resultats.forEach(r => resultsEl.appendChild(item(r, i++, terms)));
     });
     resultsEl.hidden = false;
   }
@@ -206,6 +224,12 @@
     const q = searchInput.value;
     resultsEl.hidden = true;
     searchInput.blur();
+    if (r.entry.href){
+      // les sites partagent leur origine : le surlignage suit d'un site à l'autre
+      try { sessionStorage.setItem("recherche", q); } catch (e) {}
+      location.assign(r.entry.href);
+      return;
+    }
     if (pageOf(r.entry.id) !== CURRENT){
       try { sessionStorage.setItem("recherche", q); } catch (e) {}
       go(r.entry.id);
@@ -228,9 +252,11 @@
   }
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
+    selected = 0;
+    currentResults = [];
     searchTimer = setTimeout(majResultats, 120);
   });
-  searchInput.addEventListener("focus", () => { loadIndex(); if (searchInput.value.trim()) renderResults(); });
+  searchInput.addEventListener("focus", () => { chargerIci(); if (searchInput.value.trim()) renderResults(); });
   searchInput.addEventListener("blur", () => { resultsEl.hidden = true; });
   searchInput.addEventListener("keydown", e => {
     if (e.key === "ArrowDown"){ e.preventDefault(); if (!majEnAttente()) selectResult(selected + 1); }
