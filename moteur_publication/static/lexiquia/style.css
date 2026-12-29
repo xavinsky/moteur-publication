@@ -38,3 +38,6 @@
 .lex-def.grise, .lex-entry.grise > .lex-term{opacity:.35;}
 .nav-chapitres{padding:8px 0;}
 .nav-titre{padding:4px 20px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
+/* la partie par section porte la couleur du bouton du site seul (éclaircie en thème sombre) */
+.lex-sections .lex-partie, .lex-sections .lex-groupe-titre, .lex-sections .lex-rubrique{color:var(--sec1-dark);}
+.lex-sections .lex-groupe-titre{border-bottom-color:var(--sec1-dark);}

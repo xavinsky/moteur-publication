@@ -23,7 +23,7 @@
   const filtres = el("div", "lex-filtres");
   const choix = el("div", "lex-tri");
   barre.append(filtres, choix);
-  const sections = el("div");
+  const sections = el("div", "lex-sections");
   const liste = el("div");
   mainRootEl.append(entete, barre, intro, sections, liste);
 
