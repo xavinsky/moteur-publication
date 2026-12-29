@@ -4,16 +4,22 @@
    par site (voir `reunions` pour les noms qui diffèrent). Le bandeau mène aux sites. Dessous, une barre qui reste à l'écran porte un bouton par site,
    au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
    ou un autre rallume ceux que ce dernier clic avait grisés.
+   La recherche du bandeau est celle des sites ; le champ du menu latéral filtre le lexique affiché.
    La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu,
    en colonne à droite de la seconde, chacune avec son défilement (l'une sous l'autre sur petit écran).
    Toujours, tous les termes de A à Z ; ce qui vient d'un site grisé y est atténué, sans lien, ou
-   caché, au choix. */
+   caché : un bouton à côté du titre, présent dès qu'un site est grisé, passe de l'un à l'autre. */
 (function(){
   const mainRootEl = document.getElementById("main-root");
-  // Menu latéral : les sections du site affiché seul, puis les lettres
+  // Menu latéral : le filtre du lexique, les sections du site affiché seul, puis les lettres
+  const champ = el("input", "lex-champ");
+  champ.type = "search";
+  champ.placeholder = "Filtrer le lexique…";
+  champ.autocomplete = "off";
+  champ.setAttribute("aria-label", "Filtrer le lexique");
   const lettresEl = el("div", "nav-letters");
   const chapitresEl = el("div", "nav-chapitres");
-  sidebarScrollEl.append(chapitresEl, lettresEl);
+  sidebarScrollEl.append(champ, chapitresEl, lettresEl);
 
   const titre = el("h1", "", LEXIQUIA.nom);
   const entete = el("div", "page-header");
@@ -22,15 +28,13 @@
   // Barre des filtres : les sites, puis le sort de ceux qui sont grisés
   const barre = el("div", "lex-barre");
   const filtres = el("div", "lex-filtres");
-  const choix = el("div", "lex-tri");
-  barre.append(filtres, choix);
+  barre.append(filtres);
   const sections = el("div", "lex-sections");
   const liste = el("div", "lex-liste");
   const colonnes = el("div", "lex-colonnes");
   colonnes.append(sections, liste);
   mainRootEl.append(entete, barre, intro, colonnes);
 
-  const champ = document.getElementById("search-input");
   const sites = LEXIQUIA.sites.map(s => ({...s, termes: [], etat: "attente"}));
   const actifs = new Set(sites.map(s => s.nom));
   let isole = null;   // après un clic qui isole un site : ce qu'il a grisé
@@ -39,13 +43,6 @@
   let ancreAtteinte = false;
 
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
-
-  function el(tag, className, text){
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
 
   // Définition d'un site, formules écrites en texte
   function definition(html, maths){
@@ -60,16 +57,13 @@
     return def;
   }
 
-  const attendus = new Map();   // adresse du script -> site
-  window.moteurIndex = index => {
-    const site = attendus.get(document.currentScript.getAttribute("src"));
-    if (!site) return;
+  function recevoir(site, index){
     site.plan = index.plan;
     // l'étiquette d'une définition mène à la section qui l'explique, à défaut à l'accueil du site
     const pages = new Map(index.sections.map(([id, href]) => [id, href]));
     site.termes = index.lexique.map(([id, , terme, texte, html, section]) =>
       ({id, terme, texte, html, section, href: index.url + (pages.get(section) || ""), maths: index.maths}));
-  };
+  }
 
   // Noms à réunir en une entrée : « Nom (précision) » rejoint « Nom » quand aucune autre précision de ce
   // nom n'existe et qu'aucun site ne définit les deux, qui seraient alors deux notions. `LEXIQUIA.reunir`
@@ -153,20 +147,6 @@
       + (attente ? ", chargement en cours…" : "")
       + (absents.length ? ". Lexique indisponible : " + absents.join(", ") : "") + ".";
 
-    choix.textContent = "";
-    choix.appendChild(el("span", "lex-tri-titre", "Sites grisés :"));
-    [["Atténuer", false], ["Cacher", true]].forEach(([nom, valeur]) => {
-      const b = el("button", "lex-choix" + (cacher === valeur ? " actif" : ""), nom);
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(cacher === valeur));
-      b.addEventListener("click", () => {
-        cacher = valeur;
-        store.set(MASQUE_KEY, valeur ? "cacher" : "attenuer");
-        afficher();
-      });
-      choix.appendChild(b);
-    });
-
     sections.textContent = "";
     liste.textContent = "";
     lettresEl.textContent = "";
@@ -179,7 +159,9 @@
     const nomme = e => mots.every(m => e.cle.includes(m));
     const trouvees = mots.length ? retenues.filter(nomme) : [];
     const autres = trouvees.length ? retenues.filter(e => !nomme(e)) : retenues;
-    liste.appendChild(el("h2", "lex-partie", "Tous les termes"));
+    const partie = el("h2", "lex-partie", "Tous les termes");
+    if (actifs.size < sites.length) partie.appendChild(boutonGrises());
+    liste.appendChild(partie);
     if (trouvees.length){
       const section = el("section", "lex-letter");
       trouvees.forEach(e => section.appendChild(entree(e)));
@@ -200,7 +182,29 @@
       }
       section.appendChild(entree(e));
     });
+    // les mots du filtre ressortent dans les termes affichés ; une lettre seule marquerait toute la page
+    if (champ.value.trim().length > 1) [sections, liste].forEach(n => SITE.surligner(n, champ.value));
     atteindreAncre();
+  }
+
+  // Sort des sites grisés : texte gris (atténuer) ou œil barré (cacher), d'un clic de l'un à l'autre
+  const ICONE_GRIS = '<path d="M4 7h16M4 12h16M4 17h10"/>';
+  const ICONE_CACHE = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>';
+  function boutonGrises(){
+    const nom = cacher ? "Sites grisés cachés" : "Sites grisés en texte gris";
+    const b = el("button", "lex-grises" + (cacher ? " cache" : ""));
+    b.type = "button";
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" '
+      + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (cacher ? ICONE_CACHE : ICONE_GRIS) + '</svg>';
+    b.title = nom + (cacher ? " (cliquer pour les afficher en gris)" : " (cliquer pour les cacher)");
+    b.setAttribute("aria-label", nom);
+    b.setAttribute("aria-pressed", String(cacher));
+    b.addEventListener("click", () => {
+      cacher = !cacher;
+      store.set(MASQUE_KEY, cacher ? "cacher" : "attenuer");
+      afficher();
+    });
+    return b;
   }
 
   // Première partie : les termes d'un site, par groupe et sous-groupe de son menu ; chacun mène à sa
@@ -285,8 +289,26 @@
   });
   // à l'arrivée, une fois tous les lexiques là : ceux qui suivent décaleraient la cible
   function atteindreAncre(){
-    if (!ancreAtteinte && sites.every(s => s.etat !== "attente")) ancreAtteinte = atteindre(decodeURIComponent(location.hash.slice(1)));
+    if (ancreAtteinte || !sites.every(s => s.etat !== "attente")) return;
+    ancreAtteinte = atteindre(lireAncre());
+    // arrivée depuis la recherche d'un site
+    try {
+      const saisie = sessionStorage.getItem("recherche");
+      if (!saisie) return;
+      sessionStorage.removeItem("recherche");
+      surlignerTerme(lireAncre(), saisie);
+    } catch (e) {}
   }
+  function surlignerTerme(id, saisie){
+    const cible = document.getElementById(id);
+    if (cible) SITE.surligner(cible.closest(".lex-entry") || cible, saisie);
+  }
+  // résultat de la recherche du bandeau choisi sur cette page
+  SITE.ouvrirTerme = (id, saisie) => {
+    history.pushState(null, "", "#" + id);
+    atteindre(id);
+    surlignerTerme(id, saisie);
+  };
   addEventListener("hashchange", () => atteindre(decodeURIComponent(location.hash.slice(1))));
 
   // Bandeau : les sites
@@ -350,21 +372,9 @@
   champ.addEventListener("keydown", e => {
     if (e.key === "Escape"){ champ.value = ""; champ.blur(); afficher(); }
   });
-  document.addEventListener("keydown", e => {
-    if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){
-      e.preventDefault();
-      champ.focus();
-    }
-  });
 
-  sites.forEach(site => {
-    const src = adresseLocale(site.url + "data/index.js");
-    attendus.set(src, site);
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = () => { site.etat = "pret"; afficher(); };
-    script.onerror = () => { site.etat = "erreur"; afficher(); };
-    document.head.appendChild(script);
-  });
+  sites.forEach(site => chargerIndex(adresseLocale(site.url + "data/index.js")).then(
+    index => { recevoir(site, index); site.etat = "pret"; afficher(); },
+    () => { site.etat = "erreur"; afficher(); }));
   afficher();
 })();

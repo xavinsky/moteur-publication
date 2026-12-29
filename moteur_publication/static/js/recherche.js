@@ -5,6 +5,22 @@
    en premier et chaque résultat commence par le nom de son site, avant sa rubrique. Le texte est normalisé caractère par caractère
    (minuscules, sans accents) en gardant la longueur de l'original, pour que les positions trouvées
    dans le texte normalisé servent à l'extrait et au surlignage. */
+/* Les index des sites : chacun n'est chargé qu'une fois, même demandé par plusieurs parties de la page */
+const chargerIndex = (function(){
+  const demandes = new Map(), recus = new Map();   // adresse du script -> promesse, index
+  window.moteurIndex = index => recus.set(document.currentScript.getAttribute("src"), index);
+  return src => {
+    if (!demandes.has(src)) demandes.set(src, new Promise((ok, echec) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => ok(recus.get(src));
+      script.onerror = () => { demandes.delete(src); script.remove(); echec(); };
+      document.head.appendChild(script);
+    }));
+    return demandes.get(src);
+  };
+})();
+
 (function(){
   const MAX_ICI = 40, MAX_AILLEURS = 6;
   const normCache = new Map();
@@ -31,7 +47,6 @@
   const ici = {entrees: [], etat: 0};   // 0 : à charger, 1 : en cours, 2 : prêt
   const autres = (SITE.projets || []).filter(p => p.index !== false)
     .map(p => ({nom: p.nom, url: p.url, entrees: [], etat: 0}));
-  const attendus = new Map();   // adresse du script -> site
 
   const pageLexique = (SITE.pages.find(p => p.key === "lexique") || {}).label;
   function entrees(index, locales){
@@ -46,23 +61,27 @@
     };
     return index.sections.concat(index.lexique.map(e => [e[0], e[1], "lexique", e[2], e[3]])).map(entree);
   }
-  window.moteurIndex = index => {
-    const site = attendus.get(document.currentScript.getAttribute("src"));
-    if (!site) return;
-    site.entrees = entrees(index, site === ici);
-  };
+  const adresseIndex = site => adresseLocale(site.url + "data/index.js");
+  function pret(site, liste){
+    site.entrees = liste;
+    site.etat = 2;
+    if (searchInput.value.trim()) renderResults();
+  }
   function charger(site, src){
     if (site.etat) return;
     site.etat = 1;
-    attendus.set(src, site);
-    const script = document.createElement("script");
-    script.src = src;
-    script.onload = () => { site.etat = 2; if (searchInput.value.trim()) renderResults(); };
-    script.onerror = () => { site.etat = 0; script.remove(); };
-    document.head.appendChild(script);
+    chargerIndex(src).then(index => pret(site, entrees(index, site === ici)), () => { site.etat = 0; });
   }
-  const chargerIci = () => charger(ici, "data/index.js");
-  const chargerAutres = () => autres.forEach(site => charger(site, adresseLocale(site.url + "data/index.js")));
+  // La page du lexique commun n'a pas d'index : « ce site » y est le lexique de tous les sites
+  function chargerIci(){
+    if (!SITE.lexiqueIci) return charger(ici, "data/index.js");
+    if (ici.etat) return;
+    ici.etat = 1;
+    Promise.all(autres.map(site => chargerIndex(adresseIndex(site))
+      .then(index => entrees(index, false).filter(e => e.terme), () => [])))
+      .then(listes => pret(ici, listes.flat().map(e => ({...e, site: SITE.nom}))));
+  }
+  const chargerAutres = () => autres.forEach(site => charger(site, adresseIndex(site)));
 
   // Portée de la recherche : le choix vaut pour les sites, qui partagent leur origine
   const PORTEE_KEY = "recherche-portee";
@@ -178,6 +197,9 @@
     });
   }
 
+  // Surligne dans un élément les mots d'une saisie, pour les pages qui ont leur propre filtre
+  SITE.surligner = (racine, saisie) => highlightIn(racine, queryTerms(saisie));
+
   let currentResults = [], selected = 0, searchTimer = null;
 
   function item(r, i, terms){
@@ -254,6 +276,8 @@
     resultsEl.hidden = true;
     searchInput.blur();
     if (r.entry.terme){
+      if (SITE.ouvrirTerme){ SITE.ouvrirTerme(r.entry.terme, q); return; }
+      try { sessionStorage.setItem("recherche", q); } catch (e) {}
       location.assign(adresseLocale(SITE.lexiqueCommun + "#" + r.entry.terme));
       return;
     }
@@ -325,6 +349,7 @@
   // Menu déroulé sur la page courante ; surlignage à l'arrivée depuis un résultat d'une autre page
   if (idToPage[CURRENT]) focusNav(CURRENT);
   window.addEventListener("load", () => {
+    if (SITE.lexiqueIci) return;   // la page du lexique surligne une fois ses termes chargés
     try {
       const q = sessionStorage.getItem("recherche");
       if (q){

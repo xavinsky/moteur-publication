@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 from .pages import SEO_BLOCK_RE, seo_head
-from .statique import STATIC, navigation
+from .statique import STATIC, navigation, recherche
 from .chemins import projets_visibles
 
 
@@ -28,13 +28,14 @@ def construire(dossier, groupe="groupe_tekio"):
     source = files(groupe)
     g = yaml.safe_load((source / "groupe.yml").read_text(encoding="utf-8"))
     lexique = g["lexique_commun"]
-    donnees = {"nom": lexique["nom"], "reunir": lexique.get("reunir", []),
+    donnees = {"nom": lexique["nom"], "url": lexique["url"], "reunir": lexique.get("reunir", []),
                "sites": [{"nom": p["nom"], "url": p["url"]} for p in projets_visibles(g["projets"], Path(dossier).resolve())
                          if p.get("index", True)]}
     dossier = Path(dossier).resolve()
     cfg = argparse.Namespace(www=dossier, cle="lexiquia", libelle_aka="", url=lexique["url"], projets=projets_visibles(g["projets"], dossier),
                              lexique_commun=None, groupe=g)
-    script = (navigation_sans_pages(cfg) + "\n\n" + _lire("lexiquia/lexiquia.js"))
+    script = "\n\n".join([navigation_sans_pages(cfg), _lire("lexiquia/globales.js"), recherche(),
+                            _lire("lexiquia/lexiquia.js")])
 
     seo = seo_head(g, '<meta name="robots" content="noindex">', lexique["titre"], lexique["description"],
                    lexique["url"]).lstrip("\n")
