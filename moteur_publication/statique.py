@@ -17,9 +17,15 @@ def _lire(nom):
 def navigation(cfg, zoom_min, marge):
     """JavaScript commun aux habillages : préférences (zoom, thème, menu latéral), navigation et formules
     écrites en texte."""
-    code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "navigation", "maths"))
+    code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "sites", "navigation", "maths"))
     for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka)):
         code = code.replace(f"@@{nom}@@", str(valeur).replace("\\", "\\\\").replace('"', '\\"'))
+    return liens_sites(cfg, code)
+
+
+def liens_sites(cfg, suite=""):
+    """JavaScript des liens entre sites (chemins locaux, menu des sites), suivi de `suite`."""
+    code = suite if "@@SITES@@" in suite else _lire("js/sites.js") + suite
     code = code.replace("@@LOCAUX@@", json.dumps(chemins_locaux(cfg.www), ensure_ascii=False).replace("</", "<\\/"))
     return code.replace("@@SITES@@", json.dumps(menu_sites(cfg), ensure_ascii=False).replace("</", "<\\/"))
 
@@ -63,7 +69,7 @@ def copier(cfg):
     for nom, valeur in (("CLE", cfg.cle), ("LEXIQUE_INTRO", cfg.lexique_intro)):
         moteur = moteur.replace(f"@@{nom}@@", valeur.replace("\\", "\\\\").replace('"', '\\"'))
     (cfg.www / "engine.js").write_text(moteur, encoding="utf-8")
-    style = _lire("css/coque.css") + "\n" + _lire("style.css")
+    style = _lire("css/coque.css") + "\n" + _lire("css/menu-sites.css") + "\n" + _lire("style.css")
     theme = cfg.racine / "theme.css"
     if theme.is_file():
         style += "\n" + theme.read_text(encoding="utf-8")

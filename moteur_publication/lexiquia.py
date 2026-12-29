@@ -17,6 +17,7 @@ import yaml
 
 from .pages import SEO_BLOCK_RE, seo_head
 from .statique import STATIC, navigation
+from .chemins import projets_visibles
 
 
 def _lire(nom):
@@ -28,9 +29,10 @@ def construire(dossier, groupe="groupe_tekio"):
     g = yaml.safe_load((source / "groupe.yml").read_text(encoding="utf-8"))
     lexique = g["lexique_commun"]
     donnees = {"nom": lexique["nom"], "reunir": lexique.get("reunir", []),
-               "sites": [{"nom": p["nom"], "url": p["url"]} for p in g["projets"] if p.get("index", True)]}
+               "sites": [{"nom": p["nom"], "url": p["url"]} for p in projets_visibles(g["projets"], Path(dossier).resolve())
+                         if p.get("index", True)]}
     dossier = Path(dossier).resolve()
-    cfg = argparse.Namespace(www=dossier, cle="lexiquia", libelle_aka="", url=lexique["url"], projets=g["projets"],
+    cfg = argparse.Namespace(www=dossier, cle="lexiquia", libelle_aka="", url=lexique["url"], projets=projets_visibles(g["projets"], dossier),
                              lexique_commun=None, groupe=g)
     script = (navigation_sans_pages(cfg) + "\n\n" + _lire("lexiquia/lexiquia.js"))
 
@@ -53,7 +55,7 @@ def construire(dossier, groupe="groupe_tekio"):
     (dossier / "index.html").write_text(page, encoding="utf-8")
     (dossier / "lexiquia.js").write_text(script, encoding="utf-8")
     (dossier / "style.css").write_text(
-        "\n".join(_lire(f) for f in ("css/coque.css", "style.css", "lexiquia/style.css")), encoding="utf-8")
+        "\n".join(_lire(f) for f in ("css/coque.css", "css/menu-sites.css", "style.css", "lexiquia/style.css")), encoding="utf-8")
     (dossier / g["image"]).write_bytes((source / g["image"]).read_bytes())
 
 

@@ -139,7 +139,8 @@ class Blocs:
         def lire(nom):
             return (dossier / nom).read_text(encoding="utf-8")
 
-        coque = (dossier.parent / "css" / "coque.css").read_text(encoding="utf-8")
+        coque = "".join((dossier.parent / "css" / f).read_text(encoding="utf-8")
+                        for f in ("coque.css", "menu-sites.css"))
         out = lire("gabarit.html").replace("@@STYLE@@", coque + lire("style.css"))
         if cfg.lexique_commun:
             # pas de page lexique : ses titres ne figurent pas dans le HTML des pages

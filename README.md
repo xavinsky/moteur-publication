@@ -8,7 +8,7 @@ menu, recherche, lexique, métadonnées de référencement et `sitemap.xml`.
 | Niveau | Où | Contenu |
 |---|---|---|
 | Moteur | ce paquet | gabarit, `engine.js`, feuilles de style, rendu Markdown ; rien de propre à un groupe ou à un site |
-| Groupe de publication | un paquet de données avec `groupe.yml` | `nom`, `url`, `image`, `favicon`, `langue`, `locale` ; facultatifs : `projets` (autres projets listés dans le menu de chaque site, `index: false` pour ceux sans recherche), `lexique_commun`, `indexer_lexique` |
+| Groupe de publication | un paquet de données avec `groupe.yml` | `nom`, `url`, `image`, `favicon`, `langue`, `locale` ; facultatifs : `projets` (autres projets listés dans le menu de chaque site, `index: false` pour ceux sans recherche, `en_ligne: false` pour ceux cités seulement en lecture locale), `lexique_commun`, `indexer_lexique` |
 | Site | `content/site.yml`, clé `moteur` | `groupe`, `nom`, `cle`, `url`, `titre`, `description`, `marque` ; facultatifs : `github`, `scripts`, `lexique_titre`, `lexique_description`, `extensions`, `modules`, `schema` |
 
 La coque (couleurs, bandeau, recherche, thème, menu latéral, mobile) est dans `static/css/coque.css`, commune aux
@@ -39,6 +39,9 @@ donne le dossier construit de chacun, relatif à ce fichier :
 https://tekio.org/memoria/: memoria/www
 https://tekio.org/exemplia/: exemplia/site/www
 ```
+
+Une application écrite à la main reçoit le même menu des sites et les mêmes liens locaux par
+`python -m moteur_publication.sites www https://exemple.org/appli/`.
 
 ## Recherche et lexique communs
 

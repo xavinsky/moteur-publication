@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from .rendu import BuildError
+from .chemins import projets_visibles
 
 OBLIGATOIRES = ("groupe", "nom", "cle", "url", "titre", "description", "marque")
 DU_GROUPE = ("nom", "url", "image", "favicon", "langue", "locale")
@@ -52,7 +53,8 @@ class Config:
         self.habillage = reglages.get("habillage") or ("blocs" if reglages.get("format") == "cartes" else "texte")
         self.indexer_lexique = reglages.get("indexer_lexique", self.groupe.get("indexer_lexique", True))
         # autres projets du groupe, sauf le site lui-même
-        self.projets = self.site.get("projets") or [p for p in self.groupe.get("projets", []) if p["url"] != self.url]
+        self.projets = self.site.get("projets") or [p for p in projets_visibles(self.groupe.get("projets", []), self.www)
+                                                    if p["url"] != self.url]
         # page du lexique commun aux sites du groupe : elle tient lieu de lexique au site
         self.lexique_commun = reglages.get("lexique_commun", self.groupe.get("lexique_commun"))
         self.blocs = reglages.get("blocs")  # None : tous les blocs
