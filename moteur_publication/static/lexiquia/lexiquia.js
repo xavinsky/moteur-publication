@@ -65,8 +65,10 @@
     const site = attendus.get(document.currentScript.getAttribute("src"));
     if (!site) return;
     site.plan = index.plan;
-    site.termes = index.lexique.map(([id, href, terme, texte, html, section]) =>
-      ({id, terme, texte, html, section, href: index.url + href, maths: index.maths}));
+    // l'étiquette d'une définition mène à la section qui l'explique, à défaut à l'accueil du site
+    const pages = new Map(index.sections.map(([id, href]) => [id, href]));
+    site.termes = index.lexique.map(([id, , terme, texte, html, section]) =>
+      ({id, terme, texte, html, section, href: index.url + (pages.get(section) || ""), maths: index.maths}));
   };
 
   // Tous les termes, chaque définition marquée selon que son site est allumé
