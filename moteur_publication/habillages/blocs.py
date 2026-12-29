@@ -43,7 +43,7 @@ class Blocs:
             renderer.links.append((rel, cible))
             libelle = html.escape(self.cfg.libelle_notations)
             renderer.lien_notations = (f'<a class="lien-notations" href="#{cible}" title="{libelle}" '
-                                       f'aria-label="{libelle}">i</a>')
+                                       f'aria-label="{libelle}">n</a>')
         return {
             "id": meta["id"], "page": page, "group": group, "subgroup": meta.get("subgroup"),
             "subsubgroup": meta.get("subsubgroup"), "title": meta["title"],
