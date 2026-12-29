@@ -29,7 +29,8 @@ def construire(dossier, groupe="groupe_tekio"):
     lexique = g["lexique_commun"]
     donnees = {"nom": lexique["nom"], "reunir": lexique.get("reunir", []),
                "sites": [{"nom": p["nom"], "url": p["url"]} for p in g["projets"] if p.get("index", True)]}
-    cfg = argparse.Namespace(cle="lexiquia", libelle_aka="", url=lexique["url"], projets=g["projets"],
+    dossier = Path(dossier).resolve()
+    cfg = argparse.Namespace(www=dossier, cle="lexiquia", libelle_aka="", url=lexique["url"], projets=g["projets"],
                              lexique_commun=None, groupe=g)
     script = (navigation_sans_pages(cfg) + "\n\n" + _lire("lexiquia/lexiquia.js"))
 

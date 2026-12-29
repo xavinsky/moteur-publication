@@ -31,9 +31,14 @@ peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `m
 
 ## Lecture depuis des fichiers
 
-Les sites s'ouvrent aussi sans serveur. Rangés côte à côte dans des dossiers nommés comme leur chemin sous
-l'adresse du groupe (`memoria/`, `lexiquia/`...), leurs liens entre eux, la recherche commune et le lexique
-restent locaux.
+Les sites s'ouvrent aussi sans serveur. Pour que leurs liens entre eux, la recherche commune et le lexique
+restent locaux, un fichier `chemins-locaux.yml`, dans un dossier parent des sites et hors de tout dépôt,
+donne le dossier construit de chacun, relatif à ce fichier :
+
+```yaml
+https://tekio.org/memoria/: memoria/www
+https://tekio.org/exemplia/: exemplia/site/www
+```
 
 ## Recherche et lexique communs
 

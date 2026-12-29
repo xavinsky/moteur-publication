@@ -5,6 +5,7 @@ import html
 import json
 import re
 
+from .chemins import chemins_locaux
 from .rendu import BuildError
 
 SEO_BLOCK_RE = re.compile(r"<!-- seo -->.*?<!-- /seo -->", re.S)
@@ -43,11 +44,11 @@ def liens_statiques(body, page_id, cibles, urls, onglets=()):
 def _renvoi(cfg, lexique):
     """lexique.html d'un site au lexique commun : renvoi qui garde l'ancre du terme demandé."""
     url, nom = html.escape(lexique["url"]), html.escape(lexique["nom"])
-    # ouvert depuis des fichiers : le dossier voisin (voir `adresseLocale` dans preferences.js)
+    # ouvert depuis des fichiers : le dossier construit sur ce poste (voir `adresseLocale` dans preferences.js)
     cible = json.dumps(lexique["url"])
-    groupe = cfg.groupe["url"]
-    if lexique["url"].startswith(groupe):
-        voisin = json.dumps(f"../{lexique['url'][len(groupe):]}index.html")
+    local = chemins_locaux(cfg.www).get(lexique["url"])
+    if local:
+        voisin = json.dumps(f"{local}index.html")
         cible = f'location.protocol === "file:" ? {voisin} : {cible}'
     return (f'<!DOCTYPE html>\n<html lang="{cfg.groupe["langue"]}">\n<head>\n<meta charset="UTF-8">\n{cfg.mark}\n'
             f'<title>{nom}</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="{url}">\n'

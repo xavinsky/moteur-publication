@@ -4,6 +4,7 @@ import html
 import json
 from importlib.resources import files
 
+from .chemins import chemins_locaux
 from .pages import seo_head
 
 STATIC = files("moteur_publication") / "static"
@@ -17,9 +18,9 @@ def navigation(cfg, zoom_min, marge):
     """JavaScript commun aux habillages : préférences (zoom, thème, menu latéral), navigation et formules
     écrites en texte."""
     code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "navigation", "maths"))
-    for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka),
-                        ("GROUPE", cfg.groupe["url"])):
+    for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka)):
         code = code.replace(f"@@{nom}@@", str(valeur).replace("\\", "\\\\").replace('"', '\\"'))
+    code = code.replace("@@LOCAUX@@", json.dumps(chemins_locaux(cfg.www), ensure_ascii=False).replace("</", "<\\/"))
     return code.replace("@@SITES@@", json.dumps(menu_sites(cfg), ensure_ascii=False).replace("</", "<\\/"))
 
 

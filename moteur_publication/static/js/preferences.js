@@ -93,13 +93,15 @@ document.addEventListener("keydown", e => {
 });
 applySidebarPref(store.get(SIDEBAR_KEY) === "1");
 
-/* Ouvert depuis des fichiers, les sites du groupe sont des dossiers voisins, nommés comme leur chemin
-   sous l'adresse du groupe : les adresses qui y mènent deviennent des chemins de fichiers. */
-const GROUPE = "@@GROUPE@@";
+/* Ouvert depuis des fichiers : les adresses des sites construits sur ce poste (chemins-locaux.yml)
+   deviennent des chemins de fichiers, relatifs à la page. Sans ce fichier, rien n'est réécrit. */
+const LOCAUX = @@LOCAUX@@;
 function adresseLocale(url){
-  if (location.protocol !== "file:" || !url.startsWith(GROUPE)) return url;
-  const [, chemin, suite] = url.slice(GROUPE.length).match(/^([^?#]*)(.*)$/);
-  return "../" + (chemin === "" || chemin.endsWith("/") ? chemin + "index.html" : chemin) + suite;
+  if (location.protocol !== "file:") return url;
+  const site = Object.keys(LOCAUX).filter(racine => url.startsWith(racine)).sort((a, b) => b.length - a.length)[0];
+  if (!site) return url;
+  const [, chemin, suite] = url.slice(site.length).match(/^([^?#]*)(.*)$/);
+  return LOCAUX[site] + (chemin === "" || chemin.endsWith("/") ? chemin + "index.html" : chemin) + suite;
 }
 // les liens sont réécrits au moment où on les suit, quel que soit ce qui les a produits
 ["pointerdown", "click"].forEach(type => document.addEventListener(type, e => {
