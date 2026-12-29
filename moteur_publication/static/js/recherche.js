@@ -2,7 +2,7 @@
    Chaque site publie son index, data/index.js (sections et lexique). Celui du site affiché est chargé
    à la première recherche. Un bouton du champ choisit la portée : ce site (épingle), ou tous (globe) ;
    les index des autres projets (`SITE.projets`) sont alors chargés, les résultats de ce site viennent
-   en premier et chaque titre commence par le nom de son site. Le texte est normalisé caractère par caractère
+   en premier et chaque résultat commence par le nom de son site, avant sa rubrique. Le texte est normalisé caractère par caractère
    (minuscules, sans accents) en gardant la longueur de l'original, pour que les positions trouvées
    dans le texte normalisé servent à l'extrait et au surlignage. */
 (function(){
@@ -184,7 +184,8 @@
     const node = el("button", "sr-item" + (i === selected ? " selected" : ""));
     node.type = "button";
     const head = el("div", "sr-head");
-    head.append(el("span", "sr-page", r.entry.page), el("span", "sr-title", (partout ? r.entry.site + " · " : "") + r.entry.title));
+    head.append(el("span", "sr-page", r.entry.page), el("span", "sr-title", r.entry.title));
+    if (partout) head.prepend(el("span", "sr-site", r.entry.site));
     const snippet = el("div", "sr-snippet");
     snippet.innerHTML = snippetHtml(r.entry, terms);
     node.append(head, snippet);

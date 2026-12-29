@@ -224,7 +224,8 @@ body{
 }
 .sr-item:last-child{border-bottom:none;}
 .sr-item:hover, .sr-item.selected{background:var(--accent-soft);}
-.sr-head{display:flex; align-items:baseline; gap:8px;}
+.sr-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px;}
+.sr-site{flex:none; font-size:12px; font-weight:700; color:var(--accent);}
 .sr-page{
   flex:none;
   font-family:var(--font-mono);
