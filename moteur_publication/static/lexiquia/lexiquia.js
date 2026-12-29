@@ -2,28 +2,32 @@
    La page lit le lexique de chaque site dans son data/index.js : elle suit les sites sans être
    reconstruite. Un terme défini par plusieurs sites tient dans une seule entrée, avec une définition
    par site. Un bouton par site, au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
-   ou un autre rallume ceux que ce dernier clic avait grisés. Les termes d'un site seul se classent par
-   chapitre, dans l'ordre de son menu, sous la section qui les explique. */
+   ou un autre rallume ceux que ce dernier clic avait grisés.
+   La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu.
+   Toujours, tous les termes de A à Z ; ce qui vient d'un site grisé y est atténué, sans lien, ou
+   caché, au choix. */
 (function(){
   const mainRootEl = document.getElementById("main-root");
-  // Menu latéral : les lettres, ou les chapitres du site affiché seul
+  // Menu latéral : les sections du site affiché seul, puis les lettres
   const lettresEl = el("div", "nav-letters");
   const chapitresEl = el("div", "nav-chapitres");
-  sidebarScrollEl.append(lettresEl, chapitresEl);
+  sidebarScrollEl.append(chapitresEl, lettresEl);
 
   const titre = el("h1", "", LEXIQUIA.nom);
   const entete = el("div", "page-header");
   entete.appendChild(titre);
   const intro = el("p", "page-intro", "");
-  const tri = el("div", "lex-tri");
+  const choix = el("div", "lex-tri");
+  const sections = el("div");
   const liste = el("div");
-  mainRootEl.append(entete, intro, tri, liste);
+  mainRootEl.append(entete, intro, choix, sections, liste);
 
   const champ = document.getElementById("search-input");
   const sites = LEXIQUIA.sites.map(s => ({...s, termes: [], etat: "attente"}));
   const actifs = new Set(sites.map(s => s.nom));
   let isole = null;   // après un clic qui isole un site : ce qu'il a grisé
-  let parChapitre = true;   // classement d'un site seul
+  const MASQUE_KEY = "lexiquia-masque";
+  let cacher = store.get(MASQUE_KEY) === "cacher";   // sinon atténuer
   let ancreAtteinte = false;
 
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
@@ -57,14 +61,35 @@
       ({id, terme, texte, html, section, href: index.url + href, maths: index.maths}));
   };
 
+  // Tous les termes, chaque définition marquée selon que son site est allumé
   function entrees(){
     const parTerme = new Map();
-    sites.filter(s => actifs.has(s.nom)).forEach(site => site.termes.forEach(t => {
+    sites.forEach(site => site.termes.forEach(t => {
+      const actif = actifs.has(site.nom);
+      if (cacher && !actif) return;
       const cle = norm(t.terme);
       if (!parTerme.has(cle)) parTerme.set(cle, {cle, terme: t.terme, id: t.id, definitions: []});
-      parTerme.get(cle).definitions.push({site: site.nom, ...t});
+      parTerme.get(cle).definitions.push({site: site.nom, actif, ...t});
     }));
     return [...parTerme.values()].sort((a, b) => a.cle.localeCompare(b.cle, "fr"));
+  }
+
+  function entree(e){
+    const bloc = el("div", "lex-entry" + (e.definitions.some(d => d.actif) ? "" : " grise"));
+    bloc.id = e.id;
+    bloc.appendChild(el("div", "lex-term", e.terme));
+    e.definitions.forEach(d => {
+      const source = el("a", "lex-source", d.site);
+      source.href = d.href;
+      const def = definition(d.html, d.maths);
+      def.prepend(source);
+      if (!d.actif){
+        def.classList.add("grise");
+        def.querySelectorAll("a").forEach(a => a.removeAttribute("href"));
+      }
+      bloc.appendChild(def);
+    });
+    return bloc;
   }
 
   function afficher(){
@@ -75,50 +100,47 @@
       const texte = e.cle + " " + norm(e.definitions.map(d => d.texte).join(" "));
       return mots.every(m => texte.includes(m));
     });
-    // à la saisie, les termes dont le nom correspond passent devant
-    const nomme = e => mots.every(m => e.cle.includes(m));
-    const seul = actifs.size === 1 ? sites.find(s => actifs.has(s.nom)) : null;
-    const chapitres = seul && parChapitre && seul.plan;
-    const trouvees = mots.length && !chapitres ? retenues.filter(nomme) : [];
-    const autres = trouvees.length ? retenues.filter(e => !nomme(e)) : retenues;
+    const eclairees = liste => liste.filter(e => e.definitions.some(d => d.actif)).length;
 
     const attente = sites.filter(s => s.etat === "attente").length;
     const absents = sites.filter(s => s.etat === "erreur").map(s => s.nom);
-    intro.textContent = retenues.length + " termes et sigles sur " + toutes.length
+    intro.textContent = eclairees(retenues) + " termes et sigles sur " + eclairees(toutes)
       + (attente ? ", chargement en cours…" : "")
       + (absents.length ? ". Lexique indisponible : " + absents.join(", ") : "") + ".";
 
+    choix.textContent = "";
+    choix.appendChild(el("span", "lex-tri-titre", "Sites grisés :"));
+    [["Atténuer", false], ["Cacher", true]].forEach(([nom, valeur]) => {
+      const b = el("button", "lex-choix" + (cacher === valeur ? " actif" : ""), nom);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(cacher === valeur));
+      b.addEventListener("click", () => {
+        cacher = valeur;
+        store.set(MASQUE_KEY, valeur ? "cacher" : "attenuer");
+        afficher();
+      });
+      choix.appendChild(b);
+    });
+
+    sections.textContent = "";
     liste.textContent = "";
     lettresEl.textContent = "";
     chapitresEl.textContent = "";
-    tri.textContent = "";
-    if (seul) [["Par chapitre", true], ["De A à Z", false]].forEach(([nom, valeur]) => {
-      const bouton = el("button", "lex-choix" + (parChapitre === valeur ? " actif" : ""), nom);
-      bouton.type = "button";
-      bouton.addEventListener("click", () => { parChapitre = valeur; afficher(); mainRootEl.scrollTo(0, 0); });
-      tri.appendChild(bouton);
-    });
-    const entree = e => {
-      const bloc = el("div", "lex-entry");
-      bloc.id = e.id;
-      bloc.appendChild(el("div", "lex-term", e.terme));
-      e.definitions.forEach(d => {
-        const source = el("a", "lex-source", d.site);
-        source.href = d.href;
-        const def = definition(d.html, d.maths);
-        def.prepend(source);
-        bloc.appendChild(def);
-      });
-      return bloc;
-    };
+    const seul = actifs.size === 1 ? sites.find(s => actifs.has(s.nom)) : null;
+    if (seul && seul.plan) afficherSections(seul, retenues);
+
+    // à la saisie, les termes dont le nom correspond passent devant
+    const nomme = e => mots.every(m => e.cle.includes(m));
+    const trouvees = mots.length ? retenues.filter(nomme) : [];
+    const autres = trouvees.length ? retenues.filter(e => !nomme(e)) : retenues;
+    liste.appendChild(el("h2", "lex-partie", "Tous les termes"));
     if (trouvees.length){
       const section = el("section", "lex-letter");
       trouvees.forEach(e => section.appendChild(entree(e)));
       liste.appendChild(section);
     }
-    if (chapitres) afficherChapitres(seul, autres, entree);
     let lettre = null, section = null;
-    (chapitres ? [] : autres).forEach(e => {
+    autres.forEach(e => {
       const initiale = /^[a-z]/.test(e.cle) ? e.cle[0].toUpperCase() : "#";
       if (initiale !== lettre){
         lettre = initiale;
@@ -135,32 +157,44 @@
     atteindreAncre();
   }
 
-  // Un bloc par groupe du menu du site, divisé comme lui en sous-groupes
-  function afficherChapitres(site, termes, entree){
+  // Première partie : les termes d'un site, par groupe et sous-groupe de son menu ; chacun mène à sa
+  // définition, plus bas
+  function afficherSections(site, termes){
     const rang = new Map(site.plan.map((p, i) => [p[0], i]));
-    const place = e => rang.has(e.definitions[0].section) ? rang.get(e.definitions[0].section) : site.plan.length;
     const groupes = new Map();
-    termes.slice().sort((a, b) => place(a) - place(b)).forEach(e => {
-      const [, onglet, groupe, sous, soussous] = site.plan[place(e)] || [null, null, "Autres termes"];
+    termes.map(e => {
+      const d = e.definitions.find(d => d.site === site.nom);
+      return d && {e, d, place: rang.has(d.section) ? rang.get(d.section) : site.plan.length};
+    }).filter(Boolean).sort((a, b) => a.place - b.place).forEach(t => {
+      const [, onglet, groupe, sous, soussous] = site.plan[t.place] || [null, null, "Autres termes"];
       const titre = onglet && onglet !== groupe ? onglet + " · " + groupe : groupe;
       const rubrique = [sous, soussous].filter(Boolean).join(" · ");
       if (!groupes.has(titre)) groupes.set(titre, new Map());
       const rubriques = groupes.get(titre);
       if (!rubriques.has(rubrique)) rubriques.set(rubrique, []);
-      rubriques.get(rubrique).push(e);
+      rubriques.get(rubrique).push(t);
     });
+    if (!groupes.size) return;
+    sections.appendChild(el("h2", "lex-partie", site.nom + " par section"));
     let n = 0;
     groupes.forEach((rubriques, titre) => {
-      const section = el("section", "lex-letter");
-      section.id = "chapitre-" + (++n);
-      section.appendChild(el("h2", "lex-letter-heading", titre));
-      rubriques.forEach((entrees, rubrique) => {
-        if (rubrique) section.appendChild(el("h3", "lex-rubrique", rubrique));
-        entrees.forEach(e => section.appendChild(entree(e)));
+      const bloc = el("section", "lex-groupe");
+      bloc.id = "chapitre-" + (++n);
+      bloc.appendChild(el("h3", "lex-groupe-titre", titre));
+      rubriques.forEach((liste, rubrique) => {
+        if (rubrique) bloc.appendChild(el("h4", "lex-rubrique", rubrique));
+        const puces = el("div", "lex-puces");
+        liste.forEach(({e, d}) => {
+          const puce = el("a", "lex-puce", e.terme);
+          puce.href = "#" + e.id;
+          puce.title = definition(d.html, d.maths).textContent;
+          puces.appendChild(puce);
+        });
+        bloc.appendChild(puces);
       });
-      liste.appendChild(section);
+      sections.appendChild(bloc);
       const lien = el("a", "nav-item", titre);
-      lien.href = "#" + section.id;
+      lien.href = "#" + bloc.id;
       chapitresEl.appendChild(lien);
     });
   }
@@ -211,7 +245,6 @@
       isole = [...actifs];
       actifs.clear();
       actifs.add(nom);
-      parChapitre = true;
     } else if (actifs.size > 1){
       actifs.delete(nom);
     } else {
