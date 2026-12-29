@@ -59,6 +59,9 @@ class Config:
         self.lexique_commun = reglages.get("lexique_commun", self.groupe.get("lexique_commun"))
         self.blocs = reglages.get("blocs")  # None : tous les blocs
         self.redirections = reglages.get("redirections", {})
+        # id de la fiche des notations, et texte au survol du lien qui y mène
+        self.notations = reglages.get("notations")
+        self.libelle_notations = reglages.get("libelle_notations", "Explication des notations")
         self.onglet_github = reglages.get("onglet_github", False)
         # une extension est un module du moteur, ou un fichier .py du dépôt du site
         self.extensions = {}

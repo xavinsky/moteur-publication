@@ -421,6 +421,13 @@ html{scroll-behavior:smooth;}
     overflow-x:auto;
   }
   .block-formula .katex{font-size:1.1em;}
+  .avec-notations{position:relative;}
+  .lien-notations{
+    position:absolute; top:5px; right:5px; width:18px; height:18px; border:1.5px solid var(--accent); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font:italic 700 12px/1 Georgia,serif;
+    color:var(--accent); background:var(--card); text-decoration:none;
+  }
+  .lien-notations:hover, .lien-notations:focus-visible{background:var(--accent); color:var(--card);}
   /* Numérotation reprise du style de référence (reference.html ▸ #dash .steplist) : pastille
      ronde "douce" (fond clair + chiffre coloré) plutôt qu'un disque plein, lignes zébrées, pas
      de rail vertical entre les puces. */

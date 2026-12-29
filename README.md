@@ -29,6 +29,12 @@ La génération est la même pour tous les sites (lecture, liens, pages, sitemap
 Une extension est un module de `moteur_publication/extensions/` ou un fichier `.py` du dépôt du site. Elle
 peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `motif_titre`.
 
+## Fiche des notations
+
+Avec `notations: <id de section>` dans les réglages `moteur` du site, une section dont le front matter porte
+`notations: true` (habillage `blocs`) affiche sur chacun de ses blocs à formules un lien « i » vers cette fiche.
+`libelle_notations` change le texte au survol.
+
 ## Lecture depuis des fichiers
 
 Les sites s'ouvrent aussi sans serveur. Pour que leurs liens entre eux, la recherche commune et le lexique

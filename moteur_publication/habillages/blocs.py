@@ -35,6 +35,15 @@ class Blocs:
 
     def section(self, renderer, page, group, path, meta, body):
         rel = path.relative_to(self.cfg.racine)
+        renderer.lien_notations = ""
+        if meta.get("notations"):
+            cible = self.cfg.notations
+            if not cible:
+                raise BuildError(f"{rel}: `notations` demande le réglage `notations` de site.yml")
+            renderer.links.append((rel, cible))
+            libelle = html.escape(self.cfg.libelle_notations)
+            renderer.lien_notations = (f'<a class="lien-notations" href="#{cible}" title="{libelle}" '
+                                       f'aria-label="{libelle}">i</a>')
         return {
             "id": meta["id"], "page": page, "group": group, "subgroup": meta.get("subgroup"),
             "subsubgroup": meta.get("subsubgroup"), "title": meta["title"],

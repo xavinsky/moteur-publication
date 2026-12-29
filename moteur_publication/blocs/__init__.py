@@ -12,6 +12,7 @@ from .outils import bold_code, close_index, esc
 
 DISPONIBLES = {"maths": maths, "badges": badges, "compare": compare, "categorie": categorie,
                "derivation": derivation, "refs": refs, "syntaxes": syntaxes}
+BLOCS_A_NOTATIONS = {"block-formula", "concept-derivation", "concept-steps", "block-table-wrap"}
 CALLOUTS = {"TIP": "tip", "NOTE": "tip", "WARNING": "warning", "CAUTION": "warning"}
 
 
@@ -57,6 +58,7 @@ class Renderer:
         self.links = []    # (fichier source, id cible)
         self.anchors = []  # (fichier source, id posé dans le contenu)
         self.divider = False  # un `---` attend le bloc suivant
+        self.lien_notations = ""  # posé sur les blocs à formules de la section en cours
         self.containers = {}
         self.types = {}    # `type` d'une section -> fonction qui la rend
         self.fences = {}   # langage d'un bloc ``` -> fonction qui le rend
@@ -119,7 +121,14 @@ class Renderer:
 
     def _block(self, tag, classes, inner, attrs=""):
         """Bloc de premier niveau d'une carte, avec le filet de séparation en attente éventuel."""
-        return f'<{tag} class="{self._cls("concept-block " + classes)}"{attrs}>{inner}</{tag}>'
+        lien = self.lien_notations
+        if lien and classes in BLOCS_A_NOTATIONS and "$" in inner:
+            # un seul lien par bloc : celui du bloc englobant remplace ceux de ses blocs intérieurs
+            inner = inner.replace(lien, "")
+        else:
+            lien = ""
+        bloc = f'<{tag} class="{self._cls("concept-block " + classes)}"{attrs}>{inner}</{tag}>'
+        return f'<div class="avec-notations">{bloc}{lien}</div>' if lien else bloc
 
     def _nodes(self, nodes, path, refs=False):
         """Suite de morceaux Markdown et de conteneurs → HTML."""
