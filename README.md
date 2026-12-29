@@ -7,9 +7,12 @@ menu, recherche, lexique, métadonnées de référencement et `sitemap.xml`.
 
 | Niveau | Où | Contenu |
 |---|---|---|
-| Moteur | ce paquet | gabarit, `engine.js`, `style.css`, rendu Markdown ; rien de propre à un groupe ou à un site |
+| Moteur | ce paquet | gabarit, `engine.js`, feuilles de style, rendu Markdown ; rien de propre à un groupe ou à un site |
 | Groupe de publication | un paquet de données avec `groupe.yml` | `nom`, `url`, `image`, `favicon`, `langue`, `locale` ; facultatifs : `projets` (autres projets listés dans le menu de chaque site), `indexer_lexique` |
 | Site | `content/site.yml`, clé `moteur` | `groupe`, `nom`, `cle`, `url`, `titre`, `description`, `marque` ; facultatifs : `github`, `scripts`, `lexique_titre`, `lexique_description`, `extensions`, `modules`, `schema` |
+
+La coque (couleurs, bandeau, recherche, thème, menu latéral, mobile) est dans `static/css/coque.css`, commune aux
+deux habillages ; `style.css` et `static/blocs/style.css` ne portent que le style de leur contenu.
 
 Un `theme.css` à côté de `content/` s'ajoute au style commun.
 
@@ -18,7 +21,7 @@ Un `theme.css` à côté de `content/` s'ajoute au style commun.
 La génération est la même pour tous les sites (lecture, liens, pages, sitemap, référencement). Le réglage
 `habillage` choisit la présentation :
 
-- `texte` (défaut) : une section est un document Markdown ; gabarit, `engine.js` et `style.css` communs.
+- `texte` (défaut) : une section est un document Markdown ; gabarit, `engine.js` et `style.css`.
 - `blocs` : une section est une suite de blocs ; gabarit dans `static/blocs/`. Le réglage `blocs` active les
   modules de `moteur_publication/blocs/` : `maths`, `badges`, `compare`, `categorie`, `derivation`, `refs`,
   `syntaxes`.

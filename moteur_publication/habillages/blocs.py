@@ -139,7 +139,8 @@ class Blocs:
         def lire(nom):
             return (dossier / nom).read_text(encoding="utf-8")
 
-        out = lire("gabarit.html").replace("@@STYLE@@", lire("style.css"))
+        coque = (dossier.parent / "css" / "coque.css").read_text(encoding="utf-8")
+        out = lire("gabarit.html").replace("@@STYLE@@", coque + lire("style.css"))
         out = re.sub(r"@@JS:([\w.-]+)@@", lambda m: lire(m[1]), out)
         out = out.replace("@@PREFERENCES@@", preferences(cfg, 0.8, 0))
         for nom, valeur in valeurs.items():

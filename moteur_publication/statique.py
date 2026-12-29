@@ -48,7 +48,7 @@ def copier(cfg):
     for nom, valeur in (("CLE", cfg.cle), ("AKA", cfg.libelle_aka), ("LEXIQUE_INTRO", cfg.lexique_intro)):
         moteur = moteur.replace(f"@@{nom}@@", valeur.replace("\\", "\\\\").replace('"', '\\"'))
     (cfg.www / "engine.js").write_text(moteur, encoding="utf-8")
-    style = _lire("style.css")
+    style = _lire("css/coque.css") + "\n" + _lire("style.css")
     theme = cfg.racine / "theme.css"
     if theme.is_file():
         style += "\n" + theme.read_text(encoding="utf-8")
