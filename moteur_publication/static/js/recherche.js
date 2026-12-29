@@ -32,11 +32,15 @@
     .map(p => ({nom: p.nom, url: p.url, entrees: [], etat: 0}));
   const attendus = new Map();   // adresse du script -> site
 
+  const pageLexique = (SITE.pages.find(p => p.key === "lexique") || {}).label;
   function entrees(index, locales){
     const texte = t => index.maths ? plainMathText(el("div", "", t)) : t;
     const entree = ([id, href, page, title, brut]) => {
       const text = texte(brut).replace(/\s+/g, " ").trim();
-      return {id: locales ? id : null, href: locales ? null : index.url + href, page: index.pages[page],
+      // un terme du lexique mène à la page commune, quel que soit le site qui le définit
+      const terme = page === "lexique" && SITE.lexiqueCommun ? id : null;
+      return {id: locales ? id : null, terme, page: terme ? pageLexique : index.pages[page],
+              href: locales ? null : terme ? SITE.lexiqueCommun + "#" + id : index.url + href,
               title, titleN: norm(title), text, textN: norm(text)};
     };
     return index.sections.concat(index.lexique.map(e => [e[0], e[1], "lexique", e[2], e[3]])).map(entree);
@@ -174,9 +178,15 @@
     if (ici.etat !== 2) return;
     const terms = queryTerms(q);
     const choisi = currentResults[selected] && currentResults[selected].entry;
-    const groupes = [{nom: null, resultats: search(ici.entrees, q, MAX_ICI)}]
+    let groupes = [{nom: null, resultats: search(ici.entrees, q, MAX_ICI)}]
       .concat(autres.map(site => ({nom: site.nom, resultats: search(site.entrees, q, MAX_AILLEURS)})))
       .filter(g => g.resultats.length);
+    // un même terme n'est proposé qu'une fois
+    const vus = new Set();
+    groupes.forEach(g => {
+      g.resultats = g.resultats.filter(r => !r.entry.terme || !vus.has(r.entry.terme) && vus.add(r.entry.terme));
+    });
+    groupes = groupes.filter(g => g.resultats.length);
     currentResults = groupes.flatMap(g => g.resultats);
     // l'index d'un autre site arrive après coup : le résultat choisi le reste
     selected = Math.max(0, currentResults.findIndex(r => r.entry === choisi));
@@ -224,6 +234,10 @@
     const q = searchInput.value;
     resultsEl.hidden = true;
     searchInput.blur();
+    if (r.entry.terme){
+      location.assign(SITE.lexiqueCommun + "#" + r.entry.terme);
+      return;
+    }
     if (r.entry.href){
       // les sites partagent leur origine : le surlignage suit d'un site à l'autre
       try { sessionStorage.setItem("recherche", q); } catch (e) {}

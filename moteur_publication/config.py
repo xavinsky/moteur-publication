@@ -53,6 +53,8 @@ class Config:
         self.indexer_lexique = reglages.get("indexer_lexique", self.groupe.get("indexer_lexique", True))
         # autres projets du groupe, sauf le site lui-même
         self.projets = self.site.get("projets") or [p for p in self.groupe.get("projets", []) if p["url"] != self.url]
+        # page du lexique commun aux sites du groupe : elle tient lieu de lexique au site
+        self.lexique_commun = reglages.get("lexique_commun", self.groupe.get("lexique_commun"))
         self.blocs = reglages.get("blocs")  # None : tous les blocs
         self.redirections = reglages.get("redirections", {})
         self.onglet_github = reglages.get("onglet_github", False)

@@ -19,6 +19,10 @@ def construire(racine):
     cfg = Config(racine)
     habillage = habillages.creer(cfg)
     site = habillage.pages(cfg.site)
+    if cfg.lexique_commun:
+        for page in site["pages"]:
+            if page["key"] == "lexique":
+                page["label"] = cfg.lexique_titre = cfg.lexique_commun["nom"]
     for extension in cfg.extensions.values():
         if hasattr(extension, "preparer"):
             extension.preparer(cfg)
@@ -52,6 +56,8 @@ def construire(racine):
     if not habillage.lexique_dans_donnees:
         for entree in lexique:
             del entree["html"]
+    if cfg.lexique_commun:
+        lexique = []
     data = {
         "title": site["title"],
         "updated": datetime.date.fromisoformat(updated).strftime("%d/%m/%Y"),
@@ -61,6 +67,8 @@ def construire(racine):
         "sections": sections,
         "lexique": lexique,
     }
+    if cfg.lexique_commun:
+        data["lexiqueCommun"] = cfg.lexique_commun["url"]
     if not habillage.liens_onglets:
         data["home"] = home
     if accueil:
@@ -75,7 +83,7 @@ def construire(racine):
         "const SITE = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",
         encoding="utf-8",
     )
-    print(f"{relative(cfg, output)} : {len(sections)} sections, {len(lexique)} termes")
+    print(f"{relative(cfg, output)} : {len(sections)} sections, {len(index['lexique'])} termes")
     print(f"{relative(cfg, cfg.www)}/sitemap.xml : {url_count} URL")
 
 

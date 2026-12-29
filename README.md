@@ -41,7 +41,8 @@ une nouvelle construction que si la liste des sites change :
 python -m moteur_publication.lexiquia DOSSIER --groupe groupe_tekio
 ```
 
-Elle prend son nom, son adresse et sa marque dans `lexique_commun` de `groupe.yml`.
+Elle prend son nom, son adresse et sa marque dans `lexique_commun` de `groupe.yml`. Ce réglage fait aussi
+de cette page le lexique des sites : leur onglet prend son nom et y mène, `lexique.html` y renvoie.
 
 ## Vérifier un changement
 

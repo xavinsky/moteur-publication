@@ -2,6 +2,7 @@
 
 import datetime
 import html
+import json
 import re
 
 from .rendu import BuildError
@@ -37,6 +38,15 @@ def liens_statiques(body, page_id, cibles, urls, onglets=()):
         ancre = "" if m[2] == cible or m[2] in onglets else f"#{m[2]}"
         return f'{m[1]}{urls[cible]}{ancre}"'
     return re.sub(r'(<a\b[^>]*?\shref=")#([^"]+)"', reecrire, body)
+
+
+def _renvoi(cfg, lexique):
+    """lexique.html d'un site au lexique commun : renvoi qui garde l'ancre du terme demandé."""
+    url, nom = html.escape(lexique["url"]), html.escape(lexique["nom"])
+    return (f'<!DOCTYPE html>\n<html lang="{cfg.groupe["langue"]}">\n<head>\n<meta charset="UTF-8">\n{cfg.mark}\n'
+            f'<title>{nom}</title>\n<meta name="robots" content="noindex">\n<link rel="canonical" href="{url}">\n'
+            f'<script>location.replace({json.dumps(lexique["url"])} + location.hash);</script>\n'
+            f'<meta http-equiv="refresh" content="0; url={url}">\n</head>\n<body><a href="{url}">{nom}</a></body>\n</html>\n')
 
 
 def write_pages(cfg, site, habillage, sections, lexique, accueil, dates):
@@ -76,6 +86,8 @@ def write_pages(cfg, site, habillage, sections, lexique, accueil, dates):
         ident = next(s["id"] for groupe in premier["groups"] for s in sections
                      if s["page"] == premier["key"] and s["group"] == groupe)
     adresses = {p[0]: "./" if p[0] == ident else f"{p[0]}.html" for p in pages}
+    if cfg.lexique_commun and "lexique" in adresses:
+        adresses["lexique"] = cfg.lexique_commun["url"]
     cibles = {ancre: p[0] for p in pages for ancre in re.findall(r'\bid="([^"]+)"', p[3])}
     cibles.update({p[0]: p[0] for p in pages})
     if accueil:
@@ -97,6 +109,9 @@ def write_pages(cfg, site, habillage, sections, lexique, accueil, dates):
 
     titles = [p[1] for p in pages]
     for page_id, title, description, body, _ in pages:
+        if page_id == "lexique" and cfg.lexique_commun:
+            (cfg.www / "lexique.html").write_text(_renvoi(cfg, cfg.lexique_commun), encoding="utf-8")
+            continue
         if page_id in RESERVED_PAGES:
             raise BuildError(f"id `{page_id}` réservé : il donnerait la page www/{page_id}.html")
         if titles.count(title) > 1:
@@ -124,7 +139,7 @@ def write_pages(cfg, site, habillage, sections, lexique, accueil, dates):
 
     urls = [(cfg.url, max(dates.values(), default=today))]
     urls += [(f"{cfg.url}{p[0]}.html", p[4]) for p in pages
-             if p[0] != ident and (p[0] != "lexique" or cfg.indexer_lexique)]
+             if p[0] != ident and (p[0] != "lexique" or cfg.indexer_lexique and not cfg.lexique_commun)]
     (cfg.www / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

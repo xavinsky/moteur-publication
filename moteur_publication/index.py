@@ -23,11 +23,24 @@ def _liens(body, cfg, home, cibles, onglets):
     return re.sub(r'(<(?:a|img)\b[^>]*?\s(?:href|src)=")([^"]*)"', absolu, body)
 
 
+def _chapitre(body, cibles, sections):
+    """Section qu'un terme renvoie à lire : la première vers laquelle pointe sa définition."""
+    for ancre in re.findall(r'href="#([^"]+)"', body):
+        cible = cibles.get(ancre)
+        if cible in sections:
+            return cible
+    return None
+
+
 def construire_index(cfg, habillage, site, sections, lexique, home, cibles):
-    """Entrées `[id, adresse, page, titre, texte]` des sections et `[id, adresse, terme, texte, html]` du
-    lexique. À appeler avant que le HTML ne soit retiré des sections et du lexique."""
+    """Entrées `[id, adresse, page, titre, texte]` des sections et `[id, adresse, terme, texte, html, section]`
+    du lexique, où `section` est celle qui l'explique. `plan` place chaque section dans le menu, dans son
+    ordre : `[id, onglet, groupe, sous-groupe, sous-sous-groupe]`. À appeler avant que le HTML ne soit
+    retiré des sections et du lexique."""
     onglets = {p["key"] for p in site["pages"]} - {"lexique"} if habillage.liens_onglets else set()
     adresse = lambda page: "" if page == home else f"{page}.html"
+    pages = {p["key"]: p for p in site["pages"]}
+    ids = {s["id"] for s in sections}
     return {
         "site": cfg.nom,
         "url": cfg.url,
@@ -36,8 +49,11 @@ def construire_index(cfg, habillage, site, sections, lexique, home, cibles):
         "sections": [[s["id"], adresse(s["id"]), s["page"],
                       f"{s['title']} ({s['aka']})" if s.get("aka") else s["title"], texte(s["html"])]
                      for s in sections],
+        "plan": [[s["id"], pages[s["page"]]["label"], pages[s["page"]]["groups"][s["group"]],
+                  s.get("subgroup"), s.get("subsubgroup")] for s in sections],
         "lexique": [[e["id"], f"lexique.html#{e['id']}", e["t"], texte(e["html"]),
-                     _liens(e["html"], cfg, home, cibles, onglets)] for e in lexique],
+                     _liens(e["html"], cfg, home, cibles, onglets), _chapitre(e["html"], cibles, ids)]
+                    for e in lexique],
     }
 
 

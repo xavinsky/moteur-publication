@@ -171,6 +171,8 @@ function pageOf(id){
 }
 function adresse(id){
   const pid = pageOf(id);
+  if (pid === "lexique" && SITE.lexiqueCommun)
+    return SITE.lexiqueCommun + (id === pid || PAGES.some(p => p.key === id) ? "" : "#" + id);
   const ancre = id === pid || PAGES.some(p => p.key === id) ? "" : "#" + id;
   return urlOf(pid) + ancre;
 }
@@ -202,7 +204,8 @@ const lireAncre = () => decodeURIComponent(location.hash.slice(1));
 function demarrer(){
   PAGES.forEach(page => {
     const tab = topTabsEl.querySelector('.top-tab[data-page="' + page.key + '"]');
-    tab.href = urlOf(firstIdForPage[page.key] || (page.type === "lexique" ? "lexique" : HOME));
+    tab.href = page.type === "lexique" && SITE.lexiqueCommun ? SITE.lexiqueCommun
+      : urlOf(firstIdForPage[page.key] || (page.type === "lexique" ? "lexique" : HOME));
   });
   // Liens `#id` : l'adresse de leur page quand elle est ailleurs
   mainRootEl.querySelectorAll('a[href^="#"]').forEach(a => {
