@@ -1,7 +1,8 @@
 /* ---------- Lexique commun aux sites du groupe ----------
    La page lit le lexique de chaque site dans son data/index.js : elle suit les sites sans être
    reconstruite. Un terme défini par plusieurs sites tient dans une seule entrée, avec une définition
-   par site. Un bouton par site, au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
+   par site. Le bandeau mène aux sites. Dessous, une barre qui reste à l'écran porte un bouton par site,
+   au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
    ou un autre rallume ceux que ce dernier clic avait grisés.
    La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu.
    Toujours, tous les termes de A à Z ; ce qui vient d'un site grisé y est atténué, sans lien, ou
@@ -17,10 +18,14 @@
   const entete = el("div", "page-header");
   entete.appendChild(titre);
   const intro = el("p", "page-intro", "");
+  // Barre des filtres : les sites, puis le sort de ceux qui sont grisés
+  const barre = el("div", "lex-barre");
+  const filtres = el("div", "lex-filtres");
   const choix = el("div", "lex-tri");
+  barre.append(filtres, choix);
   const sections = el("div");
   const liste = el("div");
-  mainRootEl.append(entete, intro, choix, sections, liste);
+  mainRootEl.append(entete, barre, intro, sections, liste);
 
   const champ = document.getElementById("search-input");
   const sites = LEXIQUIA.sites.map(s => ({...s, termes: [], etat: "attente"}));
@@ -202,8 +207,14 @@
   function atteindre(id){
     const cible = id && document.getElementById(id);
     if (!cible) return false;
-    if (petitEcran.matches) cible.scrollIntoView();
-    else scrollElementIntoMainRoot(cible);
+    // sous la barre des filtres, qui recouvre le haut de la zone
+    if (petitEcran.matches){
+      cible.style.scrollMarginTop = barre.offsetHeight + "px";
+      cible.scrollIntoView();
+    } else {
+      scrollElementIntoMainRoot(cible);
+      mainRootEl.scrollTop -= barre.offsetHeight;
+    }
     if (cible.classList.contains("lex-entry")){
       cible.classList.remove("flash");
       void cible.offsetWidth;
@@ -217,18 +228,26 @@
   }
   addEventListener("hashchange", () => atteindre(decodeURIComponent(location.hash.slice(1))));
 
-  // Bandeau : « Tous » rallume tout ; un bouton par site
+  // Bandeau : les sites
   const onglets = document.getElementById("top-tabs");
+  LEXIQUIA.sites.forEach(({nom, url}) => {
+    const lien = el("a", "top-tab", nom);
+    lien.href = url;
+    onglets.appendChild(lien);
+  });
+
+  // Barre : « Tous » rallume tout ; un bouton par site
   const bouton = (nom, action) => {
-    const b = el("button", "top-tab", nom);
+    const b = el("button", "lex-filtre", nom);
     b.type = "button";
     b.addEventListener("click", () => {
       action();
-      majOnglets();
+      majFiltres();
       afficher();
       mainRootEl.scrollTo(0, 0);
+      window.scrollTo(0, 0);
     });
-    onglets.appendChild(b);
+    filtres.appendChild(b);
     return b;
   };
   const tous = bouton("Tous", () => {
@@ -252,7 +271,7 @@
       sites.forEach(s => actifs.add(s.nom));
     }
   }
-  function majOnglets(){
+  function majFiltres(){
     tous.classList.toggle("active", actifs.size === sites.length);
     boutons.forEach(({nom, b}) => {
       b.classList.toggle("grise", !actifs.has(nom));
@@ -260,7 +279,7 @@
       b.setAttribute("aria-pressed", String(actifs.has(nom)));
     });
   }
-  majOnglets();
+  majFiltres();
 
   let minuteur = null;
   champ.addEventListener("input", () => {

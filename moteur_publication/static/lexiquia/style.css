@@ -9,9 +9,19 @@
 }
 .lex-def a.lex-source:hover{background:var(--accent); color:#fff;}
 .lex-def p{display:inline;}
-button.top-tab{font:inherit; border:none; cursor:pointer;}
-button.top-tab:not(.active):not(:hover){background:none;}
-.lex-tri{display:flex; gap:4px; margin:-14px 0 20px;}
+/* barre des filtres : collée en haut de la zone qui défile, marges de la zone comprises */
+#main-root > .lex-barre{
+  position:sticky; top:-20px; z-index:5; max-width:none; margin:0 -28px 12px; padding:8px 28px;
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; background:var(--bg); border-bottom:1px solid var(--line);
+}
+.lex-filtres{display:flex; flex-wrap:wrap; gap:4px;}
+.lex-filtre{font:inherit; font-size:14px; padding:4px 12px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer;}
+.lex-filtre.grise{background:none; border-color:var(--line); color:var(--muted); text-decoration:line-through;}
+@media (max-width:820px){
+  #main-root > .lex-barre{top:0; margin:0 -16px 12px; padding:6px 16px;}
+  .lex-filtre{font-size:13px; padding:3px 8px;}
+}
+.lex-tri{display:flex; gap:4px;}
 .lex-tri:empty{display:none;}
 .lex-choix{font:inherit; font-size:13px; padding:4px 12px; border:1px solid var(--line); background:none; color:var(--muted); cursor:pointer;}
 .lex-choix.actif{background:var(--accent); border-color:var(--accent); color:#fff;}
@@ -25,4 +35,3 @@ button.top-tab:not(.active):not(:hover){background:none;}
 .lex-puce:hover{border-color:var(--accent); color:var(--accent);}
 .lex-def.grise, .lex-entry.grise > .lex-term{opacity:.35;}
 .nav-chapitres{padding:8px 0;}
-button.top-tab.grise{opacity:.38; text-decoration:line-through;}
