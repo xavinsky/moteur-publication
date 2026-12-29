@@ -19,7 +19,13 @@ def navigation(cfg, zoom_min, marge):
     code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "navigation", "maths"))
     for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka)):
         code = code.replace(f"@@{nom}@@", str(valeur).replace("\\", "\\\\").replace('"', '\\"'))
-    return code
+    return code.replace("@@SITES@@", json.dumps(menu_sites(cfg), ensure_ascii=False).replace("</", "<\\/"))
+
+
+def menu_sites(cfg):
+    """Entrées du menu des sites : les autres projets du groupe, le lexique commun, puis le groupe."""
+    entrees = [*cfg.projets, *([cfg.lexique_commun] if cfg.lexique_commun else []), cfg.groupe]
+    return [{"nom": e["nom"], "url": e["url"]} for e in entrees if e["url"] != getattr(cfg, "url", None)]
 
 
 def recherche():
