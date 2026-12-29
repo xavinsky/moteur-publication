@@ -32,7 +32,8 @@ peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `m
 ## Recherche et lexique communs
 
 Chaque site publie `data/index.js` : le texte de ses sections et son lexique. La recherche d'un site lit le
-sien puis ceux des autres `projets` du groupe, et affiche ses propres résultats en premier.
+sien puis ceux des autres `projets` du groupe, et affiche ses propres résultats en premier. Un bouton du champ
+limite la recherche au site affiché (épingle) ou l'étend à tous (globe).
 
 La page du lexique commun lit les mêmes index au chargement. Elle se construit à part, et ne demande
 une nouvelle construction que si la liste des sites change :

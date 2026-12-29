@@ -207,7 +207,9 @@ body{
   z-index:40;
 }
 .sr-empty{padding:12px 14px; font-size:13px; color:var(--muted);}
-.sr-site{padding:8px 14px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-dark); background:var(--accent-soft); border-bottom:1px solid var(--line);}
+.topnav-search.avec-portee input{padding-right:30px;}
+.search-portee{position:absolute; right:3px; top:50%; transform:translateY(-50%); display:flex; padding:4px; border:none; background:none; color:rgba(255,255,255,0.75); cursor:pointer;}
+.search-portee:hover{color:#fff;}
 .sr-item{
   display:block;
   width:100%;
@@ -447,6 +449,9 @@ html.sidebar-cachee #sidebar{display:none;}
   #topnav #depot-link span{display:none;}
   #theme-toggle{order:2;}
   .topnav-search{order:3; flex-basis:100%;}
+  /* champ et résultats sur toute la largeur : les unités vw sont agrandies par le zoom de la page */
+  .topnav-search input{width:100%; box-sizing:border-box;}
+  #search-results{left:0; width:auto; max-width:none;}
   .top-tabs{order:4; flex-basis:100%; flex-wrap:wrap; gap:2px; padding-left:0;}
   .top-tab{padding:5px 8px;}
   #sidebar-show{display:flex;}

@@ -41,8 +41,10 @@ def construire_index(cfg, habillage, site, sections, lexique, home, cibles):
     adresse = lambda page: "" if page == home else f"{page}.html"
     pages = {p["key"]: p for p in site["pages"]}
     ids = {s["id"] for s in sections}
+    # le nom sous lequel le groupe présente le site
+    nom = next((p["nom"] for p in cfg.groupe.get("projets", []) if p["url"] == cfg.url), cfg.nom)
     return {
-        "site": cfg.nom,
+        "site": nom,
         "url": cfg.url,
         "maths": "maths" in (cfg.blocs or []),
         "pages": {p["key"]: p["label"] for p in site["pages"]},

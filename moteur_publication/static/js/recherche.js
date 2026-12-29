@@ -1,7 +1,8 @@
 /* ---------- Recherche commune aux sites du groupe ----------
    Chaque site publie son index, data/index.js (sections et lexique). Celui du site affiché est chargé
-   à la première recherche, puis ceux des autres projets (`SITE.projets`) : ses résultats viennent en
-   premier, suivis de ceux de chaque autre site. Le texte est normalisé caractère par caractère
+   à la première recherche. Un bouton du champ choisit la portée : ce site (épingle), ou tous (globe) ;
+   les index des autres projets (`SITE.projets`) sont alors chargés, les résultats de ce site viennent
+   en premier et chaque titre commence par le nom de son site. Le texte est normalisé caractère par caractère
    (minuscules, sans accents) en gardant la longueur de l'original, pour que les positions trouvées
    dans le texte normalisé servent à l'extrait et au surlignage. */
 (function(){
@@ -39,7 +40,7 @@
       const text = texte(brut).replace(/\s+/g, " ").trim();
       // un terme du lexique mène à la page commune, quel que soit le site qui le définit
       const terme = page === "lexique" && SITE.lexiqueCommun ? id : null;
-      return {id: locales ? id : null, terme, page: terme ? pageLexique : index.pages[page],
+      return {site: index.site, id: locales ? id : null, terme, page: terme ? pageLexique : index.pages[page],
               href: locales ? null : terme ? SITE.lexiqueCommun + "#" + id : index.url + href,
               title, titleN: norm(title), text, textN: norm(text)};
     };
@@ -62,6 +63,27 @@
   }
   const chargerIci = () => charger(ici, "data/index.js");
   const chargerAutres = () => autres.forEach(site => charger(site, site.url + "data/index.js"));
+
+  // Portée de la recherche : le choix vaut pour les sites, qui partagent leur origine
+  const PORTEE_KEY = "recherche-portee";
+  let partout = autres.length > 0 && store.get(PORTEE_KEY) !== "site";
+  const ICONE_SITE = '<path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 15v6"/>';
+  const ICONE_TOUS = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';
+  const portee = el("button", "search-portee");
+  portee.type = "button";
+  function majPortee(){
+    const nom = partout ? "Recherche sur tous les sites" : "Recherche sur ce site";
+    portee.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" '
+      + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (partout ? ICONE_TOUS : ICONE_SITE) + '</svg>';
+    portee.title = nom + (partout ? " (cliquer pour ce site seul)" : " (cliquer pour tous les sites)");
+    portee.setAttribute("aria-label", nom);
+    portee.setAttribute("aria-pressed", String(partout));
+  }
+  if (autres.length){
+    majPortee();
+    searchInput.after(portee);
+    searchInput.parentElement.classList.add("avec-portee");
+  }
 
   function queryTerms(q){
     return norm(q).split(/\s+/).filter(Boolean);
@@ -162,7 +184,7 @@
     const node = el("button", "sr-item" + (i === selected ? " selected" : ""));
     node.type = "button";
     const head = el("div", "sr-head");
-    head.append(el("span", "sr-page", r.entry.page), el("span", "sr-title", r.entry.title));
+    head.append(el("span", "sr-page", r.entry.page), el("span", "sr-title", (partout ? r.entry.site + " · " : "") + r.entry.title));
     const snippet = el("div", "sr-snippet");
     snippet.innerHTML = snippetHtml(r.entry, terms);
     node.append(head, snippet);
@@ -174,12 +196,12 @@
     const q = searchInput.value.trim();
     if (!q){ resultsEl.hidden = true; return; }
     chargerIci();
-    chargerAutres();
+    if (partout) chargerAutres();
     if (ici.etat !== 2) return;
     const terms = queryTerms(q);
     const choisi = currentResults[selected] && currentResults[selected].entry;
-    let groupes = [{nom: null, resultats: search(ici.entrees, q, MAX_ICI)}]
-      .concat(autres.map(site => ({nom: site.nom, resultats: search(site.entrees, q, MAX_AILLEURS)})))
+    let groupes = [{ici: true, resultats: search(ici.entrees, q, MAX_ICI)}]
+      .concat((partout ? autres : []).map(site => ({resultats: search(site.entrees, q, MAX_AILLEURS)})))
       .filter(g => g.resultats.length);
     // un même terme n'est proposé qu'une fois
     const vus = new Set();
@@ -191,12 +213,8 @@
     // l'index d'un autre site arrive après coup : le résultat choisi le reste
     selected = Math.max(0, currentResults.findIndex(r => r.entry === choisi));
     resultsEl.innerHTML = "";
-    if (!groupes.length || groupes[0].nom) resultsEl.appendChild(el("div", "sr-empty", "Aucun résultat sur ce site."));
-    let i = 0;
-    groupes.forEach(g => {
-      if (g.nom) resultsEl.appendChild(el("div", "sr-site", g.nom));
-      g.resultats.forEach(r => resultsEl.appendChild(item(r, i++, terms)));
-    });
+    if (!groupes.length || !groupes[0].ici) resultsEl.appendChild(el("div", "sr-empty", "Aucun résultat sur ce site."));
+    currentResults.forEach((r, i) => resultsEl.appendChild(item(r, i, terms)));
     resultsEl.hidden = false;
   }
   function selectResult(i){
@@ -264,6 +282,16 @@
     majResultats();
     return true;
   }
+  portee.addEventListener("mousedown", e => e.preventDefault());   // le champ garde la saisie
+  portee.addEventListener("click", () => {
+    partout = !partout;
+    store.set(PORTEE_KEY, partout ? "tous" : "site");
+    majPortee();
+    selected = 0;
+    currentResults = [];
+    searchInput.focus();
+    renderResults();
+  });
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
     selected = 0;
