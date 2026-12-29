@@ -181,6 +181,7 @@
     });
     if (!groupes.size) return;
     sections.appendChild(el("h2", "lex-partie", site.nom + " par section"));
+    chapitresEl.appendChild(el("div", "nav-titre", "Section :"));
     let n = 0;
     groupes.forEach((rubriques, titre) => {
       const bloc = el("section", "lex-groupe");
