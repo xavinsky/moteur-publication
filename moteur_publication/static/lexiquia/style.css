@@ -41,3 +41,10 @@
 /* la partie par section porte la couleur du bouton du site seul (éclaircie en thème sombre) */
 .lex-sections .lex-partie, .lex-sections .lex-groupe-titre, .lex-sections .lex-rubrique{color:var(--sec1-dark);}
 .lex-sections .lex-groupe-titre{border-bottom-color:var(--sec1-dark);}
+/* site seul : les deux parties côte à côte, chacune avec son défilement */
+@media (min-width:821px){
+  #main-root.deux{display:flex; flex-direction:column; overflow:hidden; padding-bottom:0;}
+  #main-root.deux > *{flex:none;}
+  #main-root.deux > .lex-colonnes{flex:1; min-height:0; max-width:none; display:flex; gap:28px;}
+  #main-root.deux .lex-sections, #main-root.deux .lex-liste{flex:1; min-width:0; overflow-y:auto; padding:0 8px 40px 0;}
+}

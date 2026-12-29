@@ -4,7 +4,8 @@
    par site. Le bandeau mène aux sites. Dessous, une barre qui reste à l'écran porte un bouton par site,
    au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
    ou un autre rallume ceux que ce dernier clic avait grisés.
-   La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu.
+   La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu,
+   en colonne à gauche de la seconde, chacune avec son défilement (l'une sous l'autre sur petit écran).
    Toujours, tous les termes de A à Z ; ce qui vient d'un site grisé y est atténué, sans lien, ou
    caché, au choix. */
 (function(){
@@ -24,8 +25,10 @@
   const choix = el("div", "lex-tri");
   barre.append(filtres, choix);
   const sections = el("div", "lex-sections");
-  const liste = el("div");
-  mainRootEl.append(entete, barre, intro, sections, liste);
+  const liste = el("div", "lex-liste");
+  const colonnes = el("div", "lex-colonnes");
+  colonnes.append(sections, liste);
+  mainRootEl.append(entete, barre, intro, colonnes);
 
   const champ = document.getElementById("search-input");
   const sites = LEXIQUIA.sites.map(s => ({...s, termes: [], etat: "attente"}));
@@ -133,6 +136,7 @@
     chapitresEl.textContent = "";
     const seul = actifs.size === 1 ? sites.find(s => actifs.has(s.nom)) : null;
     if (seul && seul.plan) afficherSections(seul, retenues);
+    mainRootEl.classList.toggle("deux", sections.childElementCount > 0);
 
     // à la saisie, les termes dont le nom correspond passent devant
     const nomme = e => mots.every(m => e.cle.includes(m));
@@ -205,13 +209,19 @@
     });
   }
 
+  // Défile jusqu'à une cible : dans sa colonne, ou dans la page sous la barre des filtres qui en
+  // recouvre le haut
   function atteindre(id){
     const cible = id && document.getElementById(id);
     if (!cible) return false;
-    // sous la barre des filtres, qui recouvre le haut de la zone
     if (petitEcran.matches){
       cible.style.scrollMarginTop = barre.offsetHeight + "px";
       cible.scrollIntoView();
+    } else if (mainRootEl.classList.contains("deux")){
+      // positions à l'écran en pixels zoomés, scrollTop non
+      const colonne = cible.closest(".lex-sections, .lex-liste");
+      const zoom = parseFloat(document.documentElement.style.zoom) || 1;
+      colonne.scrollTop += (cible.getBoundingClientRect().top - colonne.getBoundingClientRect().top) / zoom;
     } else {
       scrollElementIntoMainRoot(cible);
       mainRootEl.scrollTop -= barre.offsetHeight;
@@ -223,6 +233,18 @@
     }
     return true;
   }
+  function enHaut(){
+    [mainRootEl, sections, liste].forEach(n => n.scrollTo(0, 0));
+    window.scrollTo(0, 0);
+  }
+  // Liens internes, y compris un second clic sur le même
+  document.addEventListener("click", e => {
+    const lien = e.target.closest('a[href^="#"]');
+    if (!lien) return;
+    e.preventDefault();
+    history.pushState(null, "", lien.getAttribute("href"));
+    atteindre(lien.getAttribute("href").slice(1));
+  });
   // à l'arrivée, une fois tous les lexiques là : ceux qui suivent décaleraient la cible
   function atteindreAncre(){
     if (!ancreAtteinte && sites.every(s => s.etat !== "attente")) ancreAtteinte = atteindre(decodeURIComponent(location.hash.slice(1)));
@@ -245,8 +267,7 @@
       action();
       majFiltres();
       afficher();
-      mainRootEl.scrollTo(0, 0);
-      window.scrollTo(0, 0);
+      enHaut();
     });
     filtres.appendChild(b);
     return b;
@@ -286,7 +307,7 @@
   let minuteur = null;
   champ.addEventListener("input", () => {
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => { afficher(); mainRootEl.scrollTo(0, 0); }, 150);
+    minuteur = setTimeout(() => { afficher(); enHaut(); }, 150);
   });
   champ.addEventListener("keydown", e => {
     if (e.key === "Escape"){ champ.value = ""; champ.blur(); afficher(); }
