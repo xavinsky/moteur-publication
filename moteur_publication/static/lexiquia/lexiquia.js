@@ -1,16 +1,15 @@
 /* ---------- Lexique commun aux sites du groupe ----------
    La page lit le lexique de chaque site dans son data/index.js : elle suit les sites sans être
    reconstruite. Un terme défini par plusieurs sites tient dans une seule entrée, avec une définition
-   par site. Les onglets choisissent la vue : tous les sites, que des cases du menu latéral filtrent,
-   ou un seul, dont les termes se classent par chapitre, dans l'ordre de son menu, sous la section qui
-   les explique. */
+   par site. Un bouton par site, au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
+   ou un autre rallume ceux que ce dernier clic avait grisés. Les termes d'un site seul se classent par
+   chapitre, dans l'ordre de son menu, sous la section qui les explique. */
 (function(){
   const mainRootEl = document.getElementById("main-root");
-  // Menu latéral : les sites à afficher et les lettres, ou les chapitres du site choisi
-  const casesEl = el("div", "lex-cases");
+  // Menu latéral : les lettres, ou les chapitres du site affiché seul
   const lettresEl = el("div", "nav-letters");
   const chapitresEl = el("div", "nav-chapitres");
-  sidebarScrollEl.append(casesEl, lettresEl, chapitresEl);
+  sidebarScrollEl.append(lettresEl, chapitresEl);
 
   const titre = el("h1", "", LEXIQUIA.nom);
   const entete = el("div", "page-header");
@@ -22,8 +21,8 @@
 
   const champ = document.getElementById("search-input");
   const sites = LEXIQUIA.sites.map(s => ({...s, termes: [], etat: "attente"}));
-  const coches = new Set(sites.map(s => s.nom));   // sites de la vue « Tous »
-  let choisi = null;   // site affiché seul
+  const actifs = new Set(sites.map(s => s.nom));
+  let isole = null;   // après un clic qui isole un site : ce qu'il a grisé
   let parChapitre = true;   // classement d'un site seul
   let ancreAtteinte = false;
 
@@ -60,7 +59,7 @@
 
   function entrees(){
     const parTerme = new Map();
-    sites.filter(s => choisi ? s.nom === choisi : coches.has(s.nom)).forEach(site => site.termes.forEach(t => {
+    sites.filter(s => actifs.has(s.nom)).forEach(site => site.termes.forEach(t => {
       const cle = norm(t.terme);
       if (!parTerme.has(cle)) parTerme.set(cle, {cle, terme: t.terme, id: t.id, definitions: []});
       parTerme.get(cle).definitions.push({site: site.nom, ...t});
@@ -78,7 +77,7 @@
     });
     // à la saisie, les termes dont le nom correspond passent devant
     const nomme = e => mots.every(m => e.cle.includes(m));
-    const seul = sites.find(s => s.nom === choisi);
+    const seul = actifs.size === 1 ? sites.find(s => actifs.has(s.nom)) : null;
     const chapitres = seul && parChapitre && seul.plan;
     const trouvees = mots.length && !chapitres ? retenues.filter(nomme) : [];
     const autres = trouvees.length ? retenues.filter(e => !nomme(e)) : retenues;
@@ -184,39 +183,51 @@
   }
   addEventListener("hashchange", () => atteindre(decodeURIComponent(location.hash.slice(1))));
 
-  // Onglets : la vue, une à la fois
+  // Bandeau : « Tous » rallume tout ; un bouton par site
   const onglets = document.getElementById("top-tabs");
-  [null, ...sites.map(s => s.nom)].forEach(nom => {
-    const onglet = el("button", "top-tab" + (nom === choisi ? " active" : ""), nom || "Tous");
-    onglet.type = "button";
-    onglet.addEventListener("click", () => {
-      choisi = nom;
-      parChapitre = true;
-      casesEl.hidden = !!nom;
-      onglets.querySelectorAll(".top-tab").forEach(t => t.classList.toggle("active", t === onglet));
+  const bouton = (nom, action) => {
+    const b = el("button", "top-tab", nom);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      action();
+      majOnglets();
       afficher();
       mainRootEl.scrollTo(0, 0);
     });
-    onglets.appendChild(onglet);
+    onglets.appendChild(b);
+    return b;
+  };
+  const tous = bouton("Tous", () => {
+    sites.forEach(s => actifs.add(s.nom));
+    isole = null;
   });
+  const boutons = sites.map(({nom}) => ({nom, b: bouton(nom, () => cliquer(nom))}));
 
-  // Cases : les sites de la vue « Tous », un au moins
-  casesEl.appendChild(el("div", "lex-cases-titre", "Sites affichés"));
-  sites.forEach(site => {
-    const ligne = el("label", "lex-case");
-    const coche = el("input");
-    coche.type = "checkbox";
-    coche.checked = true;
-    coche.addEventListener("change", () => {
-      if (coche.checked) coches.add(site.nom);
-      else if (coches.size > 1) coches.delete(site.nom);
-      else coche.checked = true;
-      afficher();
-      mainRootEl.scrollTo(0, 0);
+  function cliquer(nom){
+    if (isole){
+      isole.concat(nom).forEach(n => actifs.add(n));
+      isole = null;
+    } else if (!actifs.has(nom)){
+      isole = [...actifs];
+      actifs.clear();
+      actifs.add(nom);
+      parChapitre = true;
+    } else if (actifs.size > 1){
+      actifs.delete(nom);
+    } else {
+      // seul restant à force de griser les autres : la liste ne reste pas vide
+      sites.forEach(s => actifs.add(s.nom));
+    }
+  }
+  function majOnglets(){
+    tous.classList.toggle("active", actifs.size === sites.length);
+    boutons.forEach(({nom, b}) => {
+      b.classList.toggle("grise", !actifs.has(nom));
+      b.classList.toggle("active", actifs.size === 1 && actifs.has(nom));
+      b.setAttribute("aria-pressed", String(actifs.has(nom)));
     });
-    ligne.append(coche, el("span", "", site.nom));
-    casesEl.appendChild(ligne);
-  });
+  }
+  majOnglets();
 
   let minuteur = null;
   champ.addEventListener("input", () => {
