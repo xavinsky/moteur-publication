@@ -358,7 +358,7 @@
   });
 
   sites.forEach(site => {
-    const src = site.url + "data/index.js";
+    const src = adresseLocale(site.url + "data/index.js");
     attendus.set(src, site);
     const script = document.createElement("script");
     script.src = src;

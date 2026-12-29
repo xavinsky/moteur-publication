@@ -62,7 +62,7 @@
     document.head.appendChild(script);
   }
   const chargerIci = () => charger(ici, "data/index.js");
-  const chargerAutres = () => autres.forEach(site => charger(site, site.url + "data/index.js"));
+  const chargerAutres = () => autres.forEach(site => charger(site, adresseLocale(site.url + "data/index.js")));
 
   // Portée de la recherche : le choix vaut pour les sites, qui partagent leur origine
   const PORTEE_KEY = "recherche-portee";
@@ -253,13 +253,13 @@
     resultsEl.hidden = true;
     searchInput.blur();
     if (r.entry.terme){
-      location.assign(SITE.lexiqueCommun + "#" + r.entry.terme);
+      location.assign(adresseLocale(SITE.lexiqueCommun + "#" + r.entry.terme));
       return;
     }
     if (r.entry.href){
       // les sites partagent leur origine : le surlignage suit d'un site à l'autre
       try { sessionStorage.setItem("recherche", q); } catch (e) {}
-      location.assign(r.entry.href);
+      location.assign(adresseLocale(r.entry.href));
       return;
     }
     if (pageOf(r.entry.id) !== CURRENT){

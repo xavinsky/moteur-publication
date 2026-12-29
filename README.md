@@ -29,6 +29,12 @@ La génération est la même pour tous les sites (lecture, liens, pages, sitemap
 Une extension est un module de `moteur_publication/extensions/` ou un fichier `.py` du dépôt du site. Elle
 peut définir `preparer`, `entrees`, `aliases`, `avant`, `tokens`, `apres` et `motif_titre`.
 
+## Lecture depuis des fichiers
+
+Les sites s'ouvrent aussi sans serveur. Rangés côte à côte dans des dossiers nommés comme leur chemin sous
+l'adresse du groupe (`memoria/`, `lexiquia/`...), leurs liens entre eux, la recherche commune et le lexique
+restent locaux.
+
 ## Recherche et lexique communs
 
 Chaque site publie `data/index.js` : le texte de ses sections et son lexique. La recherche d'un site lit le

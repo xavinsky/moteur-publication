@@ -194,7 +194,7 @@ function scrollToAnchor(id){
 function go(id){
   const pid = pageOf(id);
   if (!pid) return;
-  if (pid !== CURRENT){ location.assign(adresse(id)); return; }
+  if (pid !== CURRENT){ location.assign(adresseLocale(adresse(id))); return; }
   history.pushState(null, "", id === CURRENT ? location.pathname : "#" + id);
   scrollToAnchor(id);
 }
@@ -227,7 +227,7 @@ function demarrer(){
   window.addEventListener("hashchange", () => scrollToAnchor(lireAncre()));
   // Une adresse « #section » d'une autre page mène à cette page
   const ancre = lireAncre();
-  if (ancre && pageOf(ancre) && pageOf(ancre) !== CURRENT){ location.replace(adresse(ancre)); return; }
+  if (ancre && pageOf(ancre) && pageOf(ancre) !== CURRENT){ location.replace(adresseLocale(adresse(ancre))); return; }
   if (idToPage[CURRENT]) showSection(CURRENT);
   else showPage(PAGES.find(p => p.type === (CURRENT === "lexique" ? "lexique" : "accueil")).key);
   if (ancre) scrollToAnchor(ancre);

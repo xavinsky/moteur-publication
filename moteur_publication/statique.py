@@ -17,7 +17,8 @@ def navigation(cfg, zoom_min, marge):
     """JavaScript commun aux habillages : préférences (zoom, thème, menu latéral), navigation et formules
     écrites en texte."""
     code = "\n\n".join(_lire(f"js/{nom}.js").rstrip() for nom in ("preferences", "navigation", "maths"))
-    for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka)):
+    for nom, valeur in (("CLE", cfg.cle), ("ZOOM_MIN", zoom_min), ("MARGE", marge), ("AKA", cfg.libelle_aka),
+                        ("GROUPE", cfg.groupe["url"])):
         code = code.replace(f"@@{nom}@@", str(valeur).replace("\\", "\\\\").replace('"', '\\"'))
     return code.replace("@@SITES@@", json.dumps(menu_sites(cfg), ensure_ascii=False).replace("</", "<\\/"))
 
