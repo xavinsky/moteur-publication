@@ -5,7 +5,7 @@
    au clic : allumé, il se grise ; grisé, il reste seul ; puis ce bouton
    ou un autre rallume ceux que ce dernier clic avait grisés.
    La page a deux parties. Pour un site seul, ses termes rangés par section, dans l'ordre de son menu,
-   en colonne à gauche de la seconde, chacune avec son défilement (l'une sous l'autre sur petit écran).
+   en colonne à droite de la seconde, chacune avec son défilement (l'une sous l'autre sur petit écran).
    Toujours, tous les termes de A à Z ; ce qui vient d'un site grisé y est atténué, sans lien, ou
    caché, au choix. */
 (function(){
