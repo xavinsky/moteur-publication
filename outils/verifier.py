@@ -54,7 +54,10 @@ def construire(python, depot, sous, cible, revision=None):
 
 def donnees(path):
     text = path.read_text(encoding="utf-8")
-    return json.loads(text[text.index("= ") + 2:].rstrip().rstrip(";"))
+    try:
+        return json.loads(text[text.index("= ") + 2:].rstrip().rstrip(";"))
+    except ValueError:
+        return text
 
 
 def comparer(avant, apres):
